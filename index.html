@@ -569,8 +569,8 @@ function go() {
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === 's-' + cur));
   VIEWS[cur]();
 }
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => VIEWS[cur](), 200); });
-window.addEventListener('hashchange', () => { go(); window.scrollTo(0, 0); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (T) VIEWS[cur](); }, 200); });
+window.addEventListener('hashchange', () => { if (!T) return; go(); window.scrollTo(0, 0); });
 
 // ---------- Visão geral
 function vInicio() {
