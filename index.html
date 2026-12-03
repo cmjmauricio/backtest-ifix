@@ -1161,7 +1161,7 @@ function opDoc(t, F, c) {
   if (rg) {
     right.push(`<section><h3>Indicadores do relatório gerencial <small>${sx(rg.refTxt || ym(rg.ref))}</small></h3><dl class="kv">${(rg.kpis || []).slice(0, 12).map(k => `<dt>${sx(k.l)}</dt><dd>${sx(k.v)}</dd>`).join('')}</dl></section>`);
     (rg.div || []).slice(0, 2).forEach(d => right.push(`<section><h3>${sx(d.t)}</h3>${opHb(d.i.map(x => ({l: x[0], v: x[1]})), 6)}</section>`));
-    if (rg.destaques && rg.destaques.length && !sit1) right.push(`<section><h3>Destaques</h3><ul>${rg.destaques.slice(0, 4).map(s => `<li>${sx(s)}</li>`).join('')}</ul></section>`);
+    if (rg.destaques && rg.destaques.length && !sit1) right.push(`<section id="dq1s"><h3>Destaques</h3><ul id="dq1">${rg.destaques.slice(0, 4).map(s => `<li>${sx(s)}</li>`).join('')}</ul></section>`);
   } else {
     const kv = [];
     if (F.nImoveis) kv.push(['Imóveis informados à CVM', mk[0].format(F.nImoveis)]);
@@ -1197,7 +1197,8 @@ function opDoc(t, F, c) {
     if (ct) { const cs = ct.cols.map(x => typeof x === 'string' ? {t: x} : x);
       blocos.push(`<section><h3>${sx(ct.t || 'Carteira')} <small>relatório de ${sx(rg.refTxt || ym(rg.ref))}</small></h3><table class="ct"><thead><tr>${cs.map(x => `<th${x.l ? ' class="l"' : ''}>${sx(x.t)}</th>`).join('')}</tr></thead><tbody>${ct.rows.map(r => `<tr>${r.map((v, k) => `<td${cs[k] && cs[k].l ? ' class="l"' : ''}>${sx(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>${ct.nota ? `<div class="nt">${sx(ct.nota)}</div>` : ''}</section>`); }
     const dq = rg.destaques || [], dq2 = sit1 ? dq : dq.slice(4);
-    if (dq2.length) blocos.push(`<section><h3>${sit1 ? 'Destaques do relatório' : 'Outros destaques do relatório'}</h3><ul>${dq2.map(s => `<li>${sx(s)}</li>`).join('')}</ul></section>`);
+    if (sit1) { if (dq2.length) blocos.push(`<section><h3>Destaques do relatório</h3><ul>${dq2.map(s => `<li>${sx(s)}</li>`).join('')}</ul></section>`); }
+    else blocos.push(`<section id="dq2s"${dq2.length ? '' : ' style="display:none"'}><h3>Outros destaques do relatório</h3><ul id="dq2">${dq2.map(s => `<li>${sx(s)}</li>`).join('')}</ul></section>`);  // recebe os destaques que não couberem na página 1
     pag2 = `<div class="page"><div class="in">
   <header><div><div class="tk sm">${sx(t)}<span class="pill">${sx(F.cat)}</span><span class="pill">${sx(F.setor)}</span></div><div class="nm">${sx(nomeFundo(F))}</div></div>
     <div class="hr"><div class="lb">Ficha do fundo · continuação</div><div class="dt">relatório gerencial de ${sx(rg.refTxt || ym(rg.ref))}${rg.gestor ? ' · gestor ' + sx(rg.gestor) : ''}</div></div></header>
@@ -1265,6 +1266,12 @@ function ajusta(){ document.querySelectorAll('.page').forEach(pg => { const inn 
   inn.style.transform = ''; inn.style.width = '';
   const lim = pg.clientHeight - ft.offsetHeight - 26, h = inn.scrollHeight;
   if (h > lim) { const s = lim / h; inn.style.transform = 'scale(' + s.toFixed(4) + ')'; inn.style.width = (100 / s).toFixed(2) + '%'; } }); }
+// destaques que não cabem na página 1 passam para a página 2 (antes de reduzir a escala)
+(function reparte(){ const pg = document.querySelector('.page'), ul1 = document.getElementById('dq1'), ul2 = document.getElementById('dq2'); if (!pg || !ul1 || !ul2) return;
+  const inn = pg.querySelector('.in'), ft = pg.querySelector('footer'), lim = () => pg.clientHeight - ft.offsetHeight - 26;
+  let moveu = false; while (inn.scrollHeight > lim() && ul1.children.length) { ul2.insertBefore(ul1.lastElementChild, ul2.firstChild); moveu = true; }
+  if (!ul1.children.length) { document.getElementById('dq1s').remove(); ul2.parentNode.querySelector('h3').textContent = 'Destaques do relatório'; }
+  if (ul2.children.length) document.getElementById('dq2s').style.display = ''; })();
 ajusta();
 const carrega = src => new Promise((ok, er) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = er; document.head.appendChild(s); });
 async function baixar(b){ b.disabled = true; const t0 = b.textContent; b.textContent = 'Gerando o PDF…';
