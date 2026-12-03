@@ -47,7 +47,7 @@ h3{font-size:15px;margin:0 0 8px}
 .lead{color:var(--ink2);margin:0 0 14px;max-width:900px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
 .row{display:flex;flex-wrap:wrap;gap:14px}
-.row>.card{flex:1 1 300px}
+.row>.card{flex:1 1 300px;min-width:0}
 .ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
 .ctl label{color:var(--ink2);font-size:12px;display:flex;align-items:center;gap:6px}
 .seg{display:inline-flex;flex-wrap:wrap;background:var(--chip);border-radius:8px;padding:2px}
@@ -146,6 +146,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--ink2);font
     <a href="#fundos">Fundos x índices</a>
     <a href="#ficha">Ficha do fundo</a>
     <a href="#quedas">Quedas e recuperações</a>
+    <a href="#metade">Recuperou metade</a>
     <a href="#janelas">Janelas móveis</a>
     <a href="#mensal">Mapa mensal</a>
     <a href="#metodo">Metodologia</a>
@@ -246,6 +247,22 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--ink2);font
   <div class="card"><h3>Comprar na queda compensa?</h3><p class="note" style="margin-top:0">Retorno do IFIX nos meses seguintes, conforme a distância do topo no dia da compra (todos os pregões desde 2010). Janelas se sobrepõem: os dias não são independentes.</p><div class="tw" id="qBuy" style="max-height:none"></div></div>
 </section>
 
+<section id="s-metade">
+  <h2>Depois de recuperar metade da queda</h2>
+  <p class="lead">Quando o IFIX cai e depois devolve metade da perda, ele costuma voltar ao pico? Cada caso começa no dia em que o índice recuperou 50% da queda (do pico até a mínima registrada até aquele dia). <b>Sucesso</b>: voltou ao pico antes de perder aquela mínima. <b>Falha</b>: fez nova mínima antes de voltar ao pico. Juros e inflação usam a Selic meta e o IPCA de 12 meses já divulgados no dia.</p>
+  <div class="card"><div class="ctl" style="margin-bottom:0"><span>Queda mínima</span><span id="mTh"></span></div><div class="note" id="mThN"></div></div>
+  <div class="kpis" id="mK"></div>
+  <div class="card"><h3>A queda atual</h3><div id="mAt"></div></div>
+  <div class="card"><h3>Cada caso a partir do dia em que recuperou 50%</h3><div class="leg"><span><i class="ln" style="background:var(--s1)"></i>voltou ao pico</span><span><i class="ln" style="background:var(--s2)"></i>fez nova mínima (tracejado)</span><span id="mLegA"></span></div><div class="chart" id="mC"></div><div class="note">Variação do IFIX desde o dia em que recuperou 50% da queda, por até 252 pregões (cerca de 1 ano). Passe o mouse para ver cada caso.</div></div>
+  <div class="card"><h3>Todos os casos</h3><div class="tw" id="mTab" style="max-height:none"></div><div class="note">Pregões do fundo aos 50% = velocidade do repique. Pior momento = maior queda depois do cruzamento, antes de voltar ao pico. Retornos +1m…+12m medidos a partir do dia do cruzamento (não se somam). Selic: meta do Copom no dia e variação em 12 meses; IPCA: 12 meses já divulgados e variação em 6 meses.</div></div>
+  <div class="row">
+    <div class="card"><h3>O que separou sucesso de falha</h3><div id="mGr"></div><div class="note">Porcentagem de casos que voltaram ao pico em cada grupo. <span class="tag blue">hoje</span> = grupo em que o IFIX está agora.</div></div>
+    <div class="card"><h3>Juros x inflação no dia do cruzamento</h3><div class="leg"><span><i style="background:var(--s1);border-radius:5px;width:10px"></i>voltou ao pico</span><span><i style="background:var(--s2);border-radius:5px;width:10px"></i>fez nova mínima</span><span>◆ hoje</span></div><div class="chart" id="mQ"></div><div class="note">Eixo horizontal: quanto o IPCA de 12 meses mudou nos 6 meses anteriores. Eixo vertical: quanto a Selic mudou nos 12 meses anteriores. Canto de cima à direita = juros subindo com inflação acelerando.</div></div>
+  </div>
+  <div class="card"><h3>Retorno depois do sinal</h3><div class="tw" id="mRet" style="max-height:none"></div></div>
+  <div class="card"><h3>O que os casos mostram</h3><ul class="ins" id="mIns"></ul></div>
+</section>
+
 <section id="s-janelas">
   <h2>Janelas móveis</h2>
   <p class="lead">Em vez de um único ponto de partida, todas as janelas possíveis: em quantas o ativo ganhou do índice escolhido, e qual a pior e a melhor experiência de quem ficou o prazo todo.</p>
@@ -272,6 +289,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--ink2);font
     <li><b>CDI</b>: taxa diária (Banco Central, SGS 12), acumulada por dia útil. <b>IPCA</b>: variação mensal (SGS 433), distribuída pelos dias do mês; mês ainda não divulgado fica parado. <b>IPCA + X%</b>: IPCA × (1 + X%) ao ano, pro rata por dia corrido. <b>Selic</b>: meta do Copom (SGS 432).</li>
     <li><b>Fundos</b>: preço de fechamento diário (Yahoo Finance, ajustado por desdobramentos) e rendimentos e amortizações por data-com (Fundamentus, que reproduz os avisos do Fundos.NET). O provento é reinvestido no fechamento da data-ex (1º pregão depois da data-com). A série de cada fundo começa quando há histórico de proventos (o Fundos.NET começa em 2016–2017). Cotações com saltos absurdos que voltam ao patamar são descartadas.</li>
     <li>Gráficos e estatísticas de índices e fundos usam a grade <b>semanal</b> (último pregão de cada semana e de cada mês). Quedas, mapa mensal e "comprar na queda" usam o IFIX <b>diário</b>.</li>
+    <li><b>Recuperou metade</b>: para cada queda da aba de quedas, o sinal é o primeiro fechamento em que o IFIX devolve 50% da distância entre o pico e a mínima registrada até aquele dia (sem olhar o futuro). Sucesso = volta ao pico antes de fechar abaixo daquela mínima. Selic = meta do Copom no dia; IPCA de 12 meses = último mês divulgado até o dia (considerando a divulgação no dia 10 do mês seguinte).</li>
     <li><b>Viés de sobrevivência</b>: só entram fundos listados hoje. Fundos encerrados, incorporados ou deslistados ficam de fora.</li>
     <li>Tudo é <b>bruto</b>: sem imposto de renda (o CDI e o IPCA + X% seriam tributados em aplicações de renda fixa comuns; rendimentos de FII para pessoa física em geral são isentos, ganho de capital não), sem corretagem e sem taxas.</li>
     <li>Material educativo. <b>Não é recomendação de investimento.</b> Rentabilidade passada não é garantia de rentabilidade futura.</li>
@@ -489,16 +507,19 @@ function scatter(el, o) {
   // limita extremos (1% de cada lado) para não achatar o gráfico
   const q = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.max(0, Math.round(p * (b.length - 1))))]; };
   if (xs.length > 30) { xh = Math.max(q(xs, 0.99), o.ref ? o.ref.x : -Infinity); yl = Math.min(q(ys, 0.01), o.ref ? o.ref.y : Infinity); yh = Math.max(q(ys, 0.99), o.ref ? o.ref.y : -Infinity); }
-  xl = Math.max(0, xl - (xh - xl) * 0.04); xh += (xh - xl) * 0.04; const yp = (yh - yl) * 0.06 || 0.01; yl -= yp; yh += yp;
+  if (o.zero) { xl = Math.min(xl, 0); xh = Math.max(xh, 0); yl = Math.min(yl, 0); yh = Math.max(yh, 0); }
+  xl = o.zero ? xl - (xh - xl) * 0.06 : Math.max(0, xl - (xh - xl) * 0.04); xh += (xh - xl) * 0.04; const yp = (yh - yl) * 0.06 || 0.01; yl -= yp; yh += yp;
   const PX = x => mL + (Math.min(xh, Math.max(xl, x)) - xl) / (xh - xl) * (W - mL - mR), PY = y => mT + (yh - Math.min(yh, Math.max(yl, y))) / (yh - yl) * (H - mT - mB);
   const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, height: H}); el.insertBefore(svg, tip);
   niceTicks(yl, yh, 6).forEach(v => { const y = PY(v); svgEl('line', {x1: mL, x2: W - mR, y1: y, y2: y, stroke: v === 0 ? css('--axis') : css('--grid')}, svg); const t = svgEl('text', {x: mL - 6, y: y + 3.5, 'text-anchor': 'end'}, svg); t.textContent = o.yfmt(v); });
   niceTicks(xl, xh, Math.max(3, Math.round((W - mL - mR) / 90))).forEach(v => { const x = PX(v); svgEl('line', {x1: x, x2: x, y1: mT, y2: H - mB, stroke: css('--grid')}, svg); const t = svgEl('text', {x, y: H - mB + 15, 'text-anchor': 'middle'}, svg); t.textContent = o.xfmt(v); });
   const tx = svgEl('text', {x: (mL + W - mR) / 2, y: H - 4, 'text-anchor': 'middle'}, svg); tx.textContent = o.xlab;
   const ty = svgEl('text', {x: 12, y: (mT + H - mB) / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${(mT + H - mB) / 2})`}, svg); ty.textContent = o.ylab;
-  if (o.ref) { svgEl('line', {x1: mL, x2: W - mR, y1: PY(o.ref.y), y2: PY(o.ref.y), stroke: css('--ink2'), 'stroke-dasharray': '4 4'}, svg); const t = svgEl('text', {x: W - mR - 4, y: PY(o.ref.y) - 5, 'text-anchor': 'end', class: 'lbl'}, svg); t.textContent = o.ref.label; }
-  const ptsEl = o.pts.map(p => svgEl('circle', {cx: PX(p.x), cy: PY(p.y), r: 4.5, fill: p.c, 'fill-opacity': .8, stroke: css('--surface'), 'stroke-width': 1.5, style: o.click ? 'cursor:pointer' : ''}, svg));
-  if (o.ref) { const x = PX(o.ref.x), y = PY(o.ref.y); svgEl('path', {d: `M${x} ${y - 7}L${x + 7} ${y}L${x} ${y + 7}L${x - 7} ${y}Z`, fill: css('--ink'), stroke: css('--surface'), 'stroke-width': 2}, svg); }
+  if (o.zero) { svgEl('line', {x1: PX(0), x2: PX(0), y1: mT, y2: H - mB, stroke: css('--axis')}, svg); svgEl('line', {x1: mL, x2: W - mR, y1: PY(0), y2: PY(0), stroke: css('--axis')}, svg); }
+  if (o.ref && !o.zero) { svgEl('line', {x1: mL, x2: W - mR, y1: PY(o.ref.y), y2: PY(o.ref.y), stroke: css('--ink2'), 'stroke-dasharray': '4 4'}, svg); const t = svgEl('text', {x: W - mR - 4, y: PY(o.ref.y) - 5, 'text-anchor': 'end', class: 'lbl'}, svg); t.textContent = o.ref.label; }
+  const ptsEl = o.pts.map(p => svgEl('circle', {cx: PX(p.x), cy: PY(p.y), r: o.r || 4.5, fill: p.c, 'fill-opacity': .85, stroke: css('--surface'), 'stroke-width': 1.5, style: o.click ? 'cursor:pointer' : ''}, svg));
+  if (o.labels) o.pts.forEach(p => { if (!p.label) return; const t = svgEl('text', {x: PX(p.x) + 8, y: PY(p.y) + 4, class: 'lbl'}, svg); t.textContent = p.label; });
+  if (o.ref) { const x = PX(o.ref.x), y = PY(o.ref.y); svgEl('path', {d: `M${x} ${y - 7}L${x + 7} ${y}L${x} ${y + 7}L${x - 7} ${y}Z`, fill: css('--ink'), stroke: css('--surface'), 'stroke-width': 2}, svg); if (o.zero && o.ref.label) { const t = svgEl('text', {x: x + 10, y: y + 4, class: 'lbl'}, svg); t.textContent = o.ref.label; } }
   ptsEl.forEach((c, k) => {
     const p = o.pts[k];
     c.addEventListener('mouseenter', ev => { c.setAttribute('r', 7); tip.innerHTML = p.tip; tip.style.display = 'block'; const r = svg.getBoundingClientRect(); const px = PX(p.x) * r.width / W, py = PY(p.y) * r.height / H; const tw = tip.offsetWidth; tip.style.left = (px + 12 + tw > r.width ? px - 12 - tw : px + 12) + 'px'; tip.style.top = Math.max(0, py - 30) + 'px'; });
@@ -561,7 +582,7 @@ function quedas(th) {
 }
 
 // ---------- abas
-const VIEWS = {inicio: vInicio, comparar: vComparar, simulador: vSimulador, fundos: vFundos, ficha: vFicha, quedas: vQuedas, janelas: vJanelas, mensal: vMensal, metodo: vMetodo};
+const VIEWS = {inicio: vInicio, comparar: vComparar, simulador: vSimulador, fundos: vFundos, ficha: vFicha, quedas: vQuedas, metade: vMetade, janelas: vJanelas, mensal: vMensal, metodo: vMetodo};
 let cur = 'inicio';
 function go() {
   cur = (location.hash || '#inicio').slice(1); if (!VIEWS[cur]) cur = 'inicio';
@@ -869,6 +890,132 @@ function vQuedas() {
     {k: 'm6', t: 'Média 6 meses', f: v => pct(v, 1, true), cls}, {k: 'm12', t: 'Média 12 meses', f: v => pct(v, 1, true), cls}, {k: 'p12', t: 'Positivo em 12m', f: v => pct(v, 0)}, {k: 'min12', t: 'Pior 12 meses', f: v => pct(v, 1, true), cls},
     {k: 'm24', t: 'Média 24 meses', f: v => pct(v, 1, true), cls}, {k: 'm36', t: 'Média 36 meses', f: v => pct(v, 1, true), cls}
   ], BUYC, {hl: r => r.hoje});
+}
+
+// ---------- Recuperou metade (IFIX diário + Selic e IPCA)
+let IPM = null;
+function ipca12(t) { // IPCA de 12 meses já divulgado em t (o IBGE divulga por volta do dia 10 do mês seguinte)
+  if (!IPM) IPM = (D.ipcaM || []).map(([m, v]) => ({t: ms(m), pub: Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 10), v}));
+  let k = -1; for (let j = 0; j < IPM.length; j++) { if (IPM[j].pub <= t) k = j; else break; }
+  if (k < 11) return null; let p = 1; for (let j = k - 11; j <= k; j++) p *= 1 + IPM[j].v / 100; return {v: p - 1, m: IPM[k].t};
+}
+function macro(t) {
+  const s = selicEm(t), s12 = selicEm(addM(t, -12)), ip = ipca12(t), ip6 = ipca12(addM(t, -6));
+  return {sel: s, dSel: s != null && s12 != null ? s - s12 : null, ip: ip ? ip.v : null, ipM: ip ? ip.m : null, dIp: ip && ip6 ? (ip.v - ip6.v) * 100 : null};
+}
+const MCACHE = {};
+function metades(th) {
+  if (MCACHE[th]) return MCACHE[th];
+  const v = VD, t = TD, L = v.length, ev = quedas(th), cs = []; let atual = null, semSinal = 0;
+  ev.forEach(e => {
+    let lo = e.pk, ini = null, s = null;
+    for (let i = e.pk + 1; i < L; i++) {
+      if (v[i] >= v[e.pk]) break;
+      if (ini == null && v[i] / v[e.pk] - 1 <= -th) ini = i;
+      if (v[i] < v[lo]) lo = i;
+      if (ini != null && i > lo && v[i] >= v[lo] + (v[e.pk] - v[lo]) / 2) { s = i; break; }
+    }
+    if (s == null) { if (e.rec == null) atual = {e, pk: e.pk, lo, s: null}; else semSinal++; return; }
+    const m50 = v[lo] + (v[e.pk] - v[lo]) / 2; let res = null, j = null, minA = s, abaixo50 = false;
+    for (let i = s + 1; i < L; i++) { if (v[i] >= v[e.pk]) { res = 'S'; j = i; break; } if (v[i] < v[lo]) { res = 'F'; j = i; break; } if (v[i] < v[minA]) minA = i; if (v[i] < m50) abaixo50 = true; }
+    const c = {e, pk: e.pk, lo, s, j, res, abaixo50, nome: e.nome, vel: s - lo, qSinal: v[lo] / v[e.pk] - 1, m50, pior: v[minA] / v[s] - 1, mac: macro(t[s])};
+    if (res) { c.pj = j - s; c.dj = Math.round((t[j] - t[s]) / 864e5); }
+    if (res === 'F') { let fim = L - 1; for (let i = j; i < L; i++) if (v[i] >= v[e.pk]) { fim = i; break; } let mn = j; for (let i = j; i <= fim; i++) if (v[i] < v[mn]) mn = i; c.minF = mn; c.qFinal = v[mn] / v[e.pk] - 1; c.pior = v[mn] / v[s] - 1; }
+    c.fwd = {}; [1, 3, 6, 12].forEach(m => { const a = addM(t[s], m); c.fwd[m] = a <= t[L - 1] ? v[lastLE(t, a)] / v[s] - 1 : null; });
+    c.path = []; for (let k = 0; k <= 252 && s + k < L; k++) c.path.push(v[s + k] / v[s] - 1);
+    cs.push(c); if (!res) atual = c;
+  });
+  return MCACHE[th] = {cs, atual, semSinal};
+}
+function vMetade() {
+  if (ST.thM == null) ST.thM = 0.05;
+  segUI($('#mTh'), [[0.05, '5%'], [0.075, '7,5%'], [0.1, '10%']], ST.thM, k => { ST.thM = +k; save(); vMetade(); });
+  const {cs, atual, semSinal} = metades(ST.thM), v = VD, t = TD, L = v.length;
+  const fe = cs.filter(c => c.res), S = fe.filter(c => c.res === 'S'), F = fe.filter(c => c.res === 'F');
+  const n5 = metades(0.05).cs.filter(c => c.res).length, n10 = metades(0.1).cs.filter(c => c.res).length;
+  $('#mThN').innerHTML = `Quedas a partir do pico anterior, pela mesma regra da aba Quedas e recuperações. O IFIX existe desde 2010: com quedas de 10% há só ${n10} casos encerrados; com 5%, ${n5}. Amostra pequena: leia como histórico, não como probabilidade.` + (semSinal ? ` ${semSinal} queda(s) nunca recuperaram metade antes de uma nova queda e ficam de fora.` : '');
+  const ago = macro(t[L - 1]);
+  const medS = median(S.map(c => c.dj));
+  $('#mK').innerHTML =
+    kpi('Voltaram ao pico', fe.length ? `${S.length} de ${fe.length}` : '–', fe.length ? `${pct(S.length / fe.length, 0)} dos casos encerrados${cs.length > fe.length ? ' · 1 em aberto' : ''}` : '', 'pos') +
+    kpi('Do cruzamento até o pico', medS != null ? num(medS, 0) + ' dias' : '–', S.length ? `mediana em dias corridos · de ${num(Math.min(...S.map(c => c.dj)), 0)} a ${num(Math.max(...S.map(c => c.dj)), 0)}` : '') +
+    kpi('Falhas: queda final', F.length ? pct(median(F.map(c => c.qFinal)), 2) : 'nenhuma', F.length ? `mediana a partir do pico · ${F.length} falha(s)` : 'todos voltaram ao pico', F.length ? 'neg' : '') +
+    kpi('Velocidade do fundo aos 50%', S.length ? num(median(S.map(c => c.vel)), 0) + ' pregões' : '–', F.length ? `mediana dos sucessos · falhas: ${num(median(F.map(c => c.vel)), 0)} pregões` : 'mediana dos sucessos') +
+    kpi('Hoje: Selic · IPCA 12m', `${ago.sel != null ? num(ago.sel, 2) + '%' : '–'} · ${pct(ago.ip, 2)}`, `Selic ${ago.dSel != null ? (ago.dSel > 0 ? '+' : '') + num(ago.dSel, 2) : '–'} p.p. em 12m · IPCA ${ago.dIp != null ? (ago.dIp > 0 ? '+' : '') + num(ago.dIp, 2) : '–'} p.p. em 6m (até ${fmy(ago.ipM)})`);
+  // a queda atual
+  let hoje = {};
+  if (atual) {
+    const pk = atual.pk, lo = atual.s ? atual.lo : (() => { let m = pk; for (let i = pk; i < L; i++) if (v[i] < v[m]) m = i; return m; })();
+    const rec = (v[L - 1] - v[lo]) / (v[pk] - v[lo]), q = v[lo] / v[pk] - 1;
+    hoje = {vel: atual.s ? atual.vel : L - 1 - lo, cruzou: !!atual.s, q};
+    const niv = [['Pico', v[pk], fd(t[pk])], ['75% recuperado', v[lo] + 0.75 * (v[pk] - v[lo])], ['50% recuperado', v[lo] + 0.5 * (v[pk] - v[lo]), atual.s ? 'cruzou em ' + fd(t[atual.s]) : 'o sinal'], ['25% recuperado', v[lo] + 0.25 * (v[pk] - v[lo])], ['Último fechamento', v[L - 1], fd(t[L - 1])], ['Mínima da queda', v[lo], fd(t[lo])]].sort((a, b) => b[1] - a[1]);
+    $('#mAt').innerHTML = `<p style="margin:0 0 10px">${atual.e.nome ? '<b>' + esc(atual.e.nome) + '</b>: ' : ''}queda de <b>${pct(q, 2)}</b> do pico de ${fd(t[pk])} até a mínima de ${fd(t[lo])}. ` +
+      (atual.s ? `O IFIX recuperou 50% em ${fd(t[atual.s])}, ${atual.vel} pregões depois da mínima, e ainda não voltou ao pico nem perdeu a mínima.` : `Até ${fd(t[L - 1])} o IFIX recuperou <b>${pct(Math.max(0, rec), 0)}</b> da queda: ainda não chegou aos 50% (${num(v[lo] + 0.5 * (v[pk] - v[lo]), 0)} pontos, ${pct((v[lo] + 0.5 * (v[pk] - v[lo])) / v[L - 1] - 1, 2, true)} a partir de hoje). Por isso ainda não é um caso desta estatística.`) + `</p>`;
+    $('#mAt').insertAdjacentHTML('beforeend', '<div class="tw" id="mAtT" style="max-height:none;max-width:560px"></div>');
+    table($('#mAtT'), [{k: 0, t: 'Nível', l: 1, f: (x, r) => x === 'Último fechamento' ? '<b>' + x + '</b>' : x}, {k: 1, t: 'IFIX (pontos)', f: x => num(x, 0)}, {k: 'vh', t: 'vs hoje', v: r => r[1] / v[L - 1] - 1, f: (x, r) => r[0] === 'Último fechamento' ? '–' : pct(x, 2, true), cls}, {k: 2, t: '', l: 1, f: x => x ? `<span class="note">${x}</span>` : ''}], niv, {hl: r => r[0] === 'Último fechamento'});
+  } else {
+    let pk = 0; for (let i = 1; i < L; i++) if (v[i] >= v[pk]) pk = i;
+    $('#mAt').innerHTML = `<p style="margin:0">Nenhuma queda de ${pct(ST.thM, ST.thM === 0.075 ? 1 : 0)} ou mais em andamento: o IFIX está ${pct(v[L - 1] / v[pk] - 1, 2)} do topo de ${fd(t[pk])}.</p>`;
+  }
+  // caminhos
+  const xs = Array.from({length: 253}, (_, k) => k);
+  const sers = cs.map(c => ({name: `${fmy(t[c.pk])} · ${c.res === 'S' ? 'voltou ao pico' : c.res === 'F' ? 'nova mínima' : 'em aberto'}`, color: c.res === 'F' ? css('--s2') : c.res ? css('--s1') : css('--ink'), w: c.res ? 1.6 : 2.6, dash: c.res === 'F' ? '5 4' : '', y: xs.map(k => c.path[k] ?? null)}));
+  $('#mLegA').innerHTML = cs.some(c => !c.res) ? '<i class="ln" style="background:var(--ink)"></i>caso atual' : '';
+  lineChart($('#mC'), {x: xs, xnum: true, xfmt: x => num(x, 0), series: sers, yfmt: x => pct(x, 0), tipFmt: x => pct(x, 2, true), end: false, refs: [{y: 0}], h: 340,
+    tip: i => `<div class="d">${i} pregões depois de recuperar 50%</div>` + sers.map(s => ({s, v: s.y[i]})).filter(r => r.v != null).sort((a, b) => b.v - a.v).map(r => `<div class="r"><span><i style="background:${r.s.color}"></i>${esc(r.s.name)}</span><b>${pct(r.v, 2, true)}</b></div>`).join('')});
+  // tabela de casos
+  const tg = c => c.res === 'S' ? '<span class="tag blue">voltou ao pico</span>' : c.res === 'F' ? '<span class="tag red">nova mínima</span>' : '<span class="tag">em aberto</span>';
+  const sg = (x, d) => x == null ? '–' : (x > 0 ? '+' : '') + num(x, d);
+  table($('#mTab'), [
+    {k: 'i', t: '#'}, {k: 'pk', t: 'Pico', l: 1, f: (x, c) => fd(t[x]) + (c.nome ? `<br><span class="note">${esc(c.nome)}</span>` : '')},
+    {k: 'qSinal', t: 'Queda até a mínima', f: (x, c) => `<b>${pct(x, 2)}</b><br><span class="note">${fd(t[c.lo])}</span>`, cls: () => 'neg'},
+    {k: 's', t: 'Recuperou 50%', f: x => fd(t[x])}, {k: 'vel', t: 'Pregões do fundo aos 50%', f: x => num(x, 0)},
+    {k: 'res', t: 'Resultado', f: (x, c) => tg(c)},
+    {k: 'dj', t: 'Até o desfecho', f: (x, c) => c.res ? `${num(c.pj, 0)} pregões<br><span class="note">${num(x, 0)} dias corridos</span>` : '–'},
+    {k: 'pior', t: 'Pior momento depois dos 50%', f: (x, c) => (x < 0 ? pct(x, 2) : '<span class="note">não fechou abaixo</span>') + (c.res === 'F' ? `<br><span class="note">queda final ${pct(c.qFinal, 2)} do pico</span>` : c.abaixo50 ? '<br><span class="note">voltou abaixo dos 50%</span>' : ''), cls: x => x < 0 ? 'neg' : ''},
+    {k: 'sel', t: 'Selic (Δ 12m)', v: c => c.mac.sel, f: (x, c) => `${num(x, 2)}%<br><span class="note">${sg(c.mac.dSel, 2)} p.p.</span>`},
+    {k: 'ip', t: 'IPCA 12m (Δ 6m)', v: c => c.mac.ip, f: (x, c) => `${pct(x, 2)}<br><span class="note">${sg(c.mac.dIp, 2)} p.p.</span>`},
+    ...[1, 3, 6, 12].map(m => ({k: 'f' + m, t: `+${m}m`, v: c => c.fwd[m], f: x => pct(x, 1, true), cls}))
+  ], cs.map((c, i) => Object.assign({i: i + 1}, c)), {hl: c => !c.res});
+  // grupos
+  const G = [
+    ['Velocidade do fundo até os 50%', [['Até 21 pregões (cerca de 1 mês)', c => c.vel <= 21, h => h.cruzou && h.vel <= 21], ['Mais de 21 pregões', c => c.vel > 21, h => h.vel > 21]]],
+    ['Selic nos 12 meses anteriores', [['Subiu mais de 0,5 p.p.', c => c.mac.dSel > 0.5, () => ago.dSel > 0.5], ['Estável ou em queda', c => c.mac.dSel <= 0.5, () => ago.dSel <= 0.5]]],
+    ['Selic e IPCA juntos', [['Selic subindo e IPCA acelerando', c => c.mac.dSel > 0.5 && c.mac.dIp > 0.5, () => ago.dSel > 0.5 && ago.dIp > 0.5], ['Demais combinações', c => !(c.mac.dSel > 0.5 && c.mac.dIp > 0.5), () => !(ago.dSel > 0.5 && ago.dIp > 0.5)]]],
+    ['Nível da Selic', [['Acima de 10%', c => c.mac.sel > 10, () => ago.sel > 10], ['Até 10%', c => c.mac.sel <= 10, () => ago.sel <= 10]]],
+    ['IPCA de 12 meses nos 6 meses anteriores', [['Acelerou mais de 0,5 p.p.', c => c.mac.dIp > 0.5, () => ago.dIp > 0.5], ['Estável ou desacelerando', c => c.mac.dIp != null && c.mac.dIp <= 0.5, () => ago.dIp != null && ago.dIp <= 0.5]]],
+    ['Tamanho da queda', [['Até 10%', c => c.qSinal > -0.10, h => h.q != null && h.q > -0.10], ['Mais de 10%', c => c.qSinal <= -0.10, h => h.q != null && h.q <= -0.10]]]
+  ];
+  let gh = '<table><thead><tr><th class="l">Grupo</th><th>Casos</th><th class="l" style="min-width:150px">Voltaram ao pico</th></tr></thead><tbody>';
+  G.forEach(([tit, its]) => { gh += `<tr><td class="l" colspan="3"><b>${tit}</b></td></tr>`; its.forEach(([lb, f, fh]) => { const a = fe.filter(f), ns = a.filter(c => c.res === 'S').length, p = a.length ? ns / a.length : null; gh += `<tr><td class="l">${lb}${atual && fh(hoje) ? ' <span class="tag blue">hoje</span>' : ''}</td><td>${ns}/${a.length}</td><td class="l"><span style="display:inline-block;vertical-align:middle;width:90px;height:8px;border-radius:4px;background:var(--grid);overflow:hidden;margin-right:6px"><i style="display:block;height:100%;width:${p == null ? 0 : p * 100}%;background:${p != null && p < 1 ? css('--s2') : css('--s1')};border-radius:0 4px 4px 0"></i></span>${p == null ? '–' : pct(p, 0)}</td></tr>`; }); });
+  $('#mGr').innerHTML = `<div class="tw" style="max-height:none">${gh}</tbody></table></div>`;
+  // quadrante
+  scatter($('#mQ'), {h: 320, zero: true, labels: true, r: 6, xlab: 'IPCA 12 meses: variação em 6 meses (p.p.)', ylab: 'Selic: variação em 12 meses (p.p.)', xfmt: x => num(x, 1), yfmt: x => num(x, 1),
+    pts: fe.filter(c => c.mac.dIp != null && c.mac.dSel != null).map(c => ({x: c.mac.dIp, y: c.mac.dSel, c: c.res === 'S' ? css('--s1') : css('--s2'), label: fmy(t[c.pk]),
+      tip: `<div class="d">${fmy(t[c.pk])} → 50% em ${fd(t[c.s])}</div><div class="r"><span>Resultado</span><b>${c.res === 'S' ? 'voltou ao pico' : 'nova mínima'}</b></div><div class="r"><span>Selic</span><b>${num(c.mac.sel, 2)}% (${sg(c.mac.dSel, 2)} p.p.)</b></div><div class="r"><span>IPCA 12m</span><b>${pct(c.mac.ip, 2)} (${sg(c.mac.dIp, 2)} p.p.)</b></div>`})),
+    ref: ago.dIp != null && ago.dSel != null ? {x: ago.dIp, y: ago.dSel, label: 'hoje'} : null});
+  // retornos depois do sinal
+  const R = (nm, arr, fn) => Object.assign({g: nm}, ...[1, 3, 6, 12].map(m => ({['m' + m]: fn(arr.map(c => c.fwd[m]).filter(x => x != null))}))) ;
+  const med = a => a.length ? median(a) : null, pos = a => a.length ? a.filter(x => x > 0).length / a.length : null, mn = a => a.length ? Math.min(...a) : null;
+  table($('#mRet'), [{k: 'g', t: 'Depois de recuperar 50%', l: 1}, ...[1, 3, 6, 12].map(m => ({k: 'm' + m, t: m === 1 ? '1 mês' : m + ' meses', f: (x, r) => r.p ? pct(x, 0) : pct(x, 1, true), cls: (x, r) => r.p ? '' : cls(x)}))],
+    [R(`Todos (${cs.length}), mediana`, cs, med), R(`Voltaram ao pico (${S.length}), mediana`, S, med), ...(F.length ? [R(`Fizeram nova mínima (${F.length}), mediana`, F, med)] : []), Object.assign(R('Todos, % positivos', cs, pos), {p: 1}), R('Todos, pior caso', cs, mn)]);
+  // lições
+  const ins = [];
+  if (fe.length) {
+    ins.push(`<b>${S.length} de ${fe.length}</b> quedas de ${pct(ST.thM, ST.thM === 0.075 ? 1 : 0)} ou mais que recuperaram metade voltaram ao pico antes de fazer nova mínima. A amostra é curta (IFIX desde 2010): um único caso muda bastante a porcentagem.`);
+    if (F.length) {
+      const fs = F.map(c => `${fmy(t[c.pk])} (50% em ${c.vel} pregões; Selic ${num(c.mac.sel, 2)}%, ${sg(c.mac.dSel, 2)} p.p. em 12m; queda final ${pct(c.qFinal, 2)})`).join('; ');
+      const fSel = F.every(c => c.mac.dSel > 0.5), fIp = F.every(c => c.mac.dIp > 0.5);
+      ins.push(`<b>As falhas:</b> ${fs}.` + (fSel && fIp ? ` <b>${F.length === 2 ? 'As duas' : F.length > 1 ? 'Todas' : 'Ela'} aconteceram com a Selic subindo e o IPCA acelerando ao mesmo tempo</b> (canto de cima à direita do quadrante).` : fSel ? ` <b>${F.length === 2 ? 'As duas' : F.length > 1 ? 'Todas' : 'Ela'} aconteceram com a Selic subindo.</b>` : ''));
+      const both = fe.filter(c => c.mac.dSel > 0.5 && c.mac.dIp > 0.5), sSel = fe.filter(c => c.mac.dSel > 0.5);
+      ins.push(`<b>Juros e inflação:</b> com a Selic subindo mais de 0,5 p.p. em 12 meses, ${sSel.filter(c => c.res === 'S').length} de ${sSel.length} casos voltaram ao pico; com a Selic estável ou caindo, ${fe.filter(c => c.mac.dSel <= 0.5 && c.res === 'S').length} de ${fe.filter(c => c.mac.dSel <= 0.5).length}.` + (both.length ? ` Com juros subindo <i>e</i> IPCA acelerando, ${both.filter(c => c.res === 'S').length} de ${both.length}; nas demais combinações, ${fe.filter(c => !both.includes(c) && c.res === 'S').length} de ${fe.length - both.length}.` : '') + ' FIIs disputam o investidor com a renda fixa: juros em alta tendem a pesar nas cotas.');
+      ins.push(`<b>Velocidade:</b> as falhas recuperaram metade em ${F.map(c => c.vel).join(', ').replace(/, (\d+)$/, ' e $1')} pregões; a mediana dos sucessos foi ${num(median(S.map(c => c.vel)), 0)}. Repique rápido não garantiu a volta ao pico.`);
+    }
+    if (S.length) { const caiu = S.filter(c => c.pior < 0); ins.push(`<b>O caminho até o pico:</b> em ${S.length - caiu.length} dos ${S.length} sucessos o IFIX nunca fechou abaixo do nível do dia do cruzamento; ${S.filter(c => c.abaixo50).length} voltaram abaixo da marca de 50%${caiu.length ? `, com recuo de até ${pct(Math.min(...caiu.map(c => c.pior)), 2)}` : ''}. Do cruzamento até o pico foram de ${num(Math.min(...S.map(c => c.dj)), 0)} a ${num(Math.max(...S.map(c => c.dj)), 0)} dias corridos (mediana ${num(medS, 0)}).`); }
+    const r12 = cs.map(c => c.fwd[12]).filter(x => x != null); if (r12.length) ins.push(`<b>12 meses depois do sinal</b> o IFIX estava acima do dia do cruzamento em ${r12.filter(x => x > 0).length} de ${r12.length} casos (mediana ${pct(median(r12), 1, true)}).`);
+  }
+  if (atual && ago.sel != null) ins.push(`<b>Hoje:</b> Selic em ${num(ago.sel, 2)}% (${sg(ago.dSel, 2)} p.p. em 12 meses) e IPCA de 12 meses em ${pct(ago.ip, 2)} (${sg(ago.dIp, 2)} p.p. em 6 meses). ${hoje.cruzou ? 'O caso atual já recuperou 50%.' : 'A queda atual ainda não recuperou 50%; quando (e se) recuperar, entra nesta estatística.'}`);
+  $('#mIns').innerHTML = ins.map(s => `<li>${s}</li>`).join('');
 }
 
 // ---------- Janelas móveis
