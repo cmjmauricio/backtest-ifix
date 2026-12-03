@@ -125,39 +125,6 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--ink2);font
 .kv span{display:block;font-size:11.5px;color:var(--ink2)}
 .kv b{font-size:15px}
 .src{font-size:11.5px;color:var(--ink2);margin-top:8px}
-#op{display:none}
-/* one-pager A4 (só na impressão) */
-@page{size:A4;margin:9mm}
-@media print{
-  body{background:#fff!important;color:#191919}
-  body.printing header, body.printing main, body.printing footer{display:none!important}
-  body.printing #op{display:block!important}
-}
-#op{width:192mm;color:#191919;background:#fff;font:10.5px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;
-  --s1:#257de0;--s2:#f47230;--s7:#6a4ce2;--grid:#e7e7e7;--axis:#c2c2c2;--ink:#191919;--ink2:#5f6670;--surface:#fff;--soft:#eef2f7;--up:#006c10;--down:#c22f30}
-#op .top{background:#1F3A5B;color:#fff;padding:10px 14px;border-radius:6px;display:flex;justify-content:space-between;align-items:flex-end}
-#op .top .tk{font-size:24px;font-weight:750}
-#op .top .tk small{font-size:12px;font-weight:500;opacity:.85;margin-left:8px}
-#op .top .r{text-align:right;font-size:10px;opacity:.9}
-#op .gold{height:3px;background:#E0B84C;margin:4px 0 8px;border-radius:2px}
-#op .ks{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
-#op .ks div{border:1px solid #e2e6ec;border-radius:5px;padding:5px 7px}
-#op .ks span{display:block;color:#5f6670;font-size:9px}
-#op .ks b{font-size:13.5px}
-#op .bx .ks b{font-size:10.5px;line-height:1.25;display:block}
-#op .bx .ks div{padding:4px 6px}
-#op .cols{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-#op h4{margin:0 0 4px;font-size:10.5px;color:#1F3A5B;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid #e2e6ec;padding-bottom:2px}
-#op .bx{margin-bottom:8px}
-#op .hb{font-size:9.5px;grid-template-columns:minmax(70px,42%) 1fr 40px;gap:2px 6px}
-#op .hb .b{height:7px}
-#op table{font-size:9.5px}
-#op th,#op td{padding:2px 5px}
-#op th{position:static;background:#eef2f7}
-#op .chart text{font-size:8.5px}
-#op ul{margin:0;padding-left:14px} #op li{margin:2px 0}
-#op .ft{margin-top:6px;border-top:1px solid #e2e6ec;padding-top:4px;color:#5f6670;font-size:8.5px}
-#op .chart .lbl{font-size:8.5px}
 </style>
 </head>
 <body>
@@ -255,7 +222,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--ink2);font
   <div class="card"><div class="ctl" style="margin:0">
     <label>Fundo <input id="fiIn" list="fList" placeholder="ticker ou nome (ex.: HGLG11)" style="width:320px"></label>
     <button class="btn" id="fiGo">Abrir</button>
-    <button class="btn ghost" id="fiOp" title="Gera uma página A4 para salvar em PDF ou imprimir">📄 Gerar one-pager (PDF)</button>
+    <button class="btn ghost" id="fiOp" title="Abre o one-pager (página A4) em uma nova guia, com o botão Baixar PDF">📄 One-pager (PDF)</button>
     <button class="btn ghost" id="fiCmp">+ Comparar</button>
   </div></div>
   <div id="fiBody"><div class="msg">Escolha um fundo.</div></div>
@@ -307,7 +274,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--ink2);font
 </main>
 <footer>Dados públicos: B3, Banco Central do Brasil, Yahoo Finance e Fundamentus. Não é recomendação de investimento; rentabilidade passada não é garantia de rentabilidade futura.</footer>
 <datalist id="fList"></datalist>
-<div id="op"></div>
+
 
 <script>
 'use strict';
@@ -1103,53 +1070,176 @@ async function vFicha() {
   }
 }
 
-// one-pager A4: monta em #op, imprime e limpa
-async function onePager() {
-  const t = (ST.fi || '').toUpperCase(); if (!D.f[t]) { alert('Escolha um fundo primeiro.'); return; }
-  let F; try { F = await carregaFicha(t); } catch (e) { alert('Ficha indisponível.'); return; }
-  const c = fichaCalc(F), rg = F.rg, op = $('#op');
-  const box = (l, v, s) => `<div><span>${l}</span><b>${v}</b>${s ? `<span>${s}</span>` : ''}</div>`;
-  const left = [], right = [];
-  left.push(`<div class="bx"><h4>Retorno total · 5 anos x IFIX e CDI</h4><div class="chart" id="opC" style="width:92mm"></div><table id="opRet"></table></div>`);
-  left.push(`<div class="bx"><h4>Rendimentos por cota · 24 meses (R$)</h4><div class="chart" id="opDiv" style="width:92mm"></div></div>`);
-  if (c.comp.length) left.push(`<div class="bx"><h4>Composição do ativo · ${ym(F.compRef)}</h4>${hbars(c.comp, {n: 6})}</div>`);
-  if (rg) {
-    right.push(`<div class="bx"><h4>Destaques do relatório gerencial · ${esc(rg.refTxt || ym(rg.ref))}</h4>${rg.resumo ? `<div style="margin-bottom:4px">${esc(rg.resumo)}</div>` : ''}<div class="ks" style="grid-template-columns:repeat(3,1fr)">${(rg.kpis || []).slice(0, 9).map(k => box(esc(k.l), esc(k.v))).join('')}</div></div>`);
-    (rg.div || []).slice(0, 3).forEach(d => right.push(`<div class="bx"><h4>${esc(d.t)}</h4>${hbars(d.i.map(x => ({l: x[0], v: x[1]})), {n: 6, max: Math.max(...d.i.map(x => x[1]))})}</div>`));
-    if (rg.destaques && rg.destaques.length) right.push(`<div class="bx"><h4>Pontos de atenção e destaques</h4><ul>${rg.destaques.slice(0, 5).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>`);
-  } else {
-    if (F.inqSetor && F.inqSetor.length) right.push(`<div class="bx"><h4>Inquilinos por setor (% receita)</h4>${hbars(shares(F.inqSetor), {n: 6})}</div>`);
-    if (c.uf.length) right.push(`<div class="bx"><h4>Receita por estado</h4>${hbars(c.uf, {n: 6})}</div>`);
-    if (F.ativosTipo && F.ativosTipo.length) right.push(`<div class="bx"><h4>Carteira de títulos e cotas</h4>${hbars(shares(F.ativosTipo.map(x => ({l: `${x.tp} (${x.n})`, v: x.v}))), {n: 6})}</div>`);
-    if (F.contratosVenc && F.contratosVenc.length) right.push(`<div class="bx"><h4>Vencimento dos contratos (% receita)</h4>${hbars(shares(F.contratosVenc), {max: 1})}</div>`);
-    if (F.prazo && F.prazo.length) right.push(`<div class="bx"><h4>Prazo da carteira</h4>${hbars(shares(F.prazo), {n: 6})}</div>`);
-  }
-  right.push(`<div class="bx"><h4>Resumo</h4><ul>${fichaInsights(F, c).slice(0, 6).map(s => `<li>${s}</li>`).join('')}</ul></div>`);
-  const hoje = fd(Date.now());
-  op.innerHTML = `<div class="top"><div><div class="tk">${esc(t)}<small>${esc(F.cat)} · ${esc(F.setor)}</small></div><div style="font-size:11px;opacity:.9">${esc(cap(F.nomeCvm || F.n))}</div></div>
-    <div class="r">${rg && rg.gestor ? 'Gestor: ' + esc(rg.gestor) + '<br>' : F.gestor ? 'Gestor: ' + esc(cap(F.gestor)) + '<br>' : ''}${F.admin ? 'Administrador: ' + esc(cap(F.admin)) + '<br>' : ''}Preço de ${ymd(F.precoData)} · gerado em ${hoje}</div></div><div class="gold"></div>
-    <div class="ks">${box('Preço', rs(F.preco))}${box('P/VP', num(c.pvp, 2), 'VP/cota ' + rs(c.vp))}${box('Dividend yield 12m', pct(c.dy12, 2), c.nRend12 ? rs(c.rend12) + ' por cota' : '')}${box('Último rendimento', rs(c.ultRend), c.ultRendD ? 'data-com ' + ymd(c.ultRendD) : '')}
-      ${box('Patrimônio líquido', mny(F.pl))}${box('Cotistas', F.cotistas ? mk[0].format(F.cotistas) : '–')}${box('Retorno 12 meses', pct(c.ret['12m'] ? c.ret['12m'].f : null, 1, true), c.ret['12m'] ? 'IFIX ' + pct(c.ret['12m'].i, 1, true) : '')}${c.vac != null ? box('Vacância média', pct(c.vac, 1), 'inadimplência ' + pct(c.inad, 1)) : box('Peso no IFIX', F.peso ? pct(F.peso, 2) : '–')}</div>
-    <div class="cols"><div>${left.join('')}</div><div>${right.join('')}</div></div>
-    <div class="ft">Fontes: CVM (informes mensal e trimestral), B3, Yahoo Finance, Fundamentus${rg ? ', relatório gerencial do gestor no Fundos.NET (' + esc(rg.refTxt || ym(rg.ref)) + ')' : ''}. Retorno total com rendimentos reinvestidos, bruto de impostos. Material informativo; não é recomendação de investimento. Rentabilidade passada não é garantia de rentabilidade futura. · cmjmauricio.github.io/backtest-ifix</div>`;
-  op.style.display = 'block';
-  const a = ser('F:' + t); const W = op.querySelector('#opC').clientWidth || 340;
+// ---------- one-pager A4: abre em nova guia, com "Baixar PDF" (arquivo) e "Imprimir"
+// gráficos em SVG com cores fixas (não dependem do tema claro/escuro do site)
+const OPC = {navy: '#1F3A5B', gold: '#E0B84C', ink: '#1d232b', ink2: '#5b6573', grid: '#e6e9ee', axis: '#b9c0ca', fundo: '#1F3A5B', ifix: '#E8833A', cdi: '#8C97A6', bar: '#2F6DB5', bar2: '#c9d0da'};
+const sx = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+function opLine(o) {
+  const W = o.W, H = o.H, mL = 40, mR = 92, mT = 8, mB = 20;
+  let lo = Infinity, hi = -Infinity;
+  o.series.forEach(s => { for (let i = o.i0; i <= o.i1; i++) { const v = s.y[i]; if (v != null && isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } } });
+  if (!isFinite(lo)) return '';
+  lo = Math.min(lo, 1); hi = Math.max(hi, 1); const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const xa = o.x[o.i0], xb = o.x[o.i1];
+  const PX = x => mL + (x - xa) / (xb - xa) * (W - mL - mR), PY = v => mT + (hi - v) / (hi - lo) * (H - mT - mB);
+  let g = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="inherit">`;
+  niceTicks(lo, hi, 4).forEach(v => { const y = PY(v); g += `<line x1="${mL}" x2="${W - mR}" y1="${y}" y2="${y}" stroke="${Math.abs(v - 1) < 1e-9 ? OPC.axis : OPC.grid}" stroke-width="1"/><text x="${mL - 5}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="${OPC.ink2}">${pct(v - 1, 0, true)}</text>`; });
+  for (let y = yr(xa) + 1; y <= yr(xb); y++) { const x = PX(Date.UTC(y, 0, 1)); if (x < mL + 10 || x > W - mR - 10) continue; g += `<line x1="${x}" x2="${x}" y1="${H - mB}" y2="${H - mB + 3}" stroke="${OPC.axis}"/><text x="${x}" y="${H - mB + 12}" text-anchor="middle" font-size="8.5" fill="${OPC.ink2}">${y}</text>`; }
+  const ends = [];
+  o.series.slice().reverse().forEach(s => {
+    let d = '', pen = false, lp = null;
+    for (let i = o.i0; i <= o.i1; i++) { const v = s.y[i]; if (v == null || !isFinite(v)) { pen = false; continue; } d += (pen ? 'L' : 'M') + PX(o.x[i]).toFixed(1) + ' ' + PY(v).toFixed(1); pen = true; lp = v; }
+    if (d) { g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w || 1.6}" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`; ends.push({s, y: PY(lp), v: lp}); }
+  });
+  ends.sort((a, b) => a.y - b.y); for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 12) ends[k].y = ends[k - 1].y + 12;
+  ends.forEach(p => { g += `<rect x="${W - mR + 6}" y="${p.y - 1.5}" width="9" height="3" rx="1.5" fill="${p.s.color}"/><text x="${W - mR + 19}" y="${p.y + 3}" font-size="9" font-weight="600" fill="${OPC.ink}">${sx(p.s.name)} ${pct(p.v - 1, 1, true)}</text>`; });
+  return g + `<line x1="${mL}" x2="${W - mR}" y1="${H - mB}" y2="${H - mB}" stroke="${OPC.axis}"/></svg>`;
+}
+function opBars(o) {
+  const W = o.W, H = o.H, mL = 6, mR = 6, mT = 14, mB = 16, n = o.vals.length; if (!n) return '';
+  const hi = Math.max(...o.vals, 1e-9) * 1.08, bw = (W - mL - mR) / n;
+  let g = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="inherit">`;
+  o.vals.forEach((v, i) => {
+    const h = v > 0 ? (H - mT - mB) * v / hi : 0, x = mL + i * bw + bw * 0.16, w = bw * 0.68, y = H - mB - h;
+    g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${o.colors[i]}"/>`;
+    if (v > 0) g += `<text x="${(x + w / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="7.6" fill="${OPC.ink}">${o.vfmt(v)}</text>`;
+    g += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="7.6" fill="${OPC.ink2}">${o.labels[i]}</text>`;
+  });
+  return g + `<line x1="${mL}" x2="${W - mR}" y1="${H - mB}" y2="${H - mB}" stroke="${OPC.axis}"/></svg>`;
+}
+const opHb = (items, n = 6) => { if (!items || !items.length) return ''; const its = items.slice(0, n), max = Math.max(...its.map(x => x.v)); return '<div class="hb">' + its.map(x => `<span class="l">${sx(x.l)}</span><span class="b"><i style="width:${Math.max(1.5, 100 * x.v / max).toFixed(1)}%"></i></span><span class="v">${pct(x.v, 1)}</span>`).join('') + '</div>'; };
+const nomeFundo = F => cap(F.nomeCvm || F.n).replace(/\s*[-–]?\s*Responsabilidade Limitada\s*$/i, '').replace(/\s+/g, ' ').trim();
+
+function opDoc(t, F, c) {
+  const rg = F.rg, hoje = fd(Date.now()), arq = `${t} - one-pager - ${hoje.replace(/\//g, '-')}`;
+  const r12 = c.ret['12m'];
+  const kp = (l, v, s) => `<div class="k"><span>${l}</span><b>${v}</b><em>${s || '&nbsp;'}</em></div>`;
+  const gestor = rg && rg.gestor ? rg.gestor : F.gestor ? cap(F.gestor) : '';
+  const info = [['CNPJ', F.cnpj], ['Gestor', gestor], ['Administrador', F.admin ? cap(F.admin) : ''], ['Início', F.inicio ? ymd(F.inicio) : ''], ['Público-alvo', F.publico ? cap(F.publico) : ''], ['Taxa de adm. (12m)', F.taxaAdm12 ? pct(F.taxaAdm12, 2) + ' do PL' : ''], ['Gestão', F.gestao ? cap(F.gestao) : ''], ['Peso no IFIX', F.peso ? pct(F.peso, 2) : 'fora do IFIX']].filter(x => x[1]);
+  const insights = fichaInsights(F, c);
+  const visao = rg && rg.resumo ? sx(rg.resumo) : insights.slice(0, 2).join(' ');
+  // gráficos
+  const a = ser('F:' + t); let chart = '', retTab = '';
   if (a) {
     const e = T.length - 1; let s = Math.max(0, lastLE(T, addM(T[e], -60))); while (s < e && a[s] == null) s++;
-    const ids = [['F:' + t, t, '#6a4ce2'], ['ifix', 'IFIX', '#257de0'], ['cdi', 'CDI', '#f47230']];
-    lineChart(op.querySelector('#opC'), {x: T, i0: s, i1: e, series: ids.map(([id, n, col]) => { const y = ser(id); return {name: n, color: col, y: y.map((v, k) => k < s || v == null ? null : v / y[s])}; }), yfmt: g => pct(g - 1, 0, true), endFmt: g => pct(g - 1, 0, true), refs: [{y: 1}], h: 150});
-    const rows = [['12m', '12m'], ['24m', '24m'], ['36m', '36m'], ['60m', '5 anos']].filter(([k]) => c.ret[k]);
-    op.querySelector('#opRet').innerHTML = `<thead><tr><th class="l"></th>${rows.map(r => `<th>${r[1]}</th>`).join('')}</tr></thead><tbody>` + [['f', t, '#6a4ce2'], ['i', 'IFIX', '#257de0'], ['c', 'CDI', '#f47230']].map(([k, n, col]) => `<tr><td class="l"><span style="display:inline-block;width:10px;height:3px;border-radius:2px;background:${col};vertical-align:middle;margin-right:5px"></span>${n}</td>${rows.map(([r]) => `<td>${pct(c.ret[r][k], 1, true)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+    const mk3 = (id, n, col, w, dash) => { const y = ser(id); return {name: n, color: col, w, dash, y: y.map((v, k) => k < s || v == null ? null : v / y[s])}; };
+    chart = opLine({W: 344, H: 182, x: T, i0: s, i1: e, series: [mk3('F:' + t, t, OPC.fundo, 2.2), mk3('ifix', 'IFIX', OPC.ifix, 1.6), mk3('cdi', 'CDI', OPC.cdi, 1.6, '4 3')]});
+    const per = [['12m', '12 meses'], ['24m', '24 meses'], ['36m', '36 meses'], ['60m', '5 anos']].filter(([k]) => c.ret[k]);
+    const sw = col => `<i style="background:${col}"></i>`;
+    retTab = `<table class="rt"><thead><tr><th></th>${per.map(p => `<th>${p[1]}</th>`).join('')}</tr></thead><tbody>` +
+      [['f', t, OPC.fundo], ['i', 'IFIX', OPC.ifix], ['c', 'CDI', OPC.cdi]].map(([k, n, col]) => `<tr><td>${sw(col)}${n}</td>${per.map(([p]) => { const v = c.ret[p][k]; return `<td class="${v < 0 ? 'neg' : ''}">${pct(v, 1, true)}</td>`; }).join('')}</tr>`).join('') + '</tbody></table>';
+    if (c.ret.ini) retTab += `<div class="nt">Desde ${fd(c.ret.ini.desde)}: ${pct(c.ret.ini.f, 1, true)} (${pct(c.ret.ini.aa, 1)} a.a.); IFIX ${pct(c.ret.ini.i, 1, true)}; CDI ${pct(c.ret.ini.c, 1, true)}.</div>`;
   }
-  barChart(op.querySelector('#opDiv'), {w: W, labels: c.meses.map(m => MES[+m.m.slice(5, 7) - 1] + '/' + m.m.slice(2, 4)), vals: c.meses.map(m => m.r + m.a), colors: c.meses.map(m => m.a > 0 && m.r === 0 ? '#c2c2c2' : '#257de0'), yfmt: v => mk[2].format(v), h: 120, tip: () => ''});
-  op.querySelectorAll('svg').forEach(s => s.style.width = '100%');
-  // cabe em uma página A4 (área útil 279 mm ≈ 1054 px): reduz a escala se passar
-  op.style.zoom = ''; const hOp = op.getBoundingClientRect().height; if (hOp > 1030) op.style.zoom = (1030 / hOp).toFixed(3);
-  document.body.classList.add('printing');
-  const fim = () => { document.body.classList.remove('printing'); op.style.display = ''; op.style.zoom = ''; window.removeEventListener('afterprint', fim); };
-  window.addEventListener('afterprint', fim);
-  const tt = document.title; document.title = `${t} - one-pager - ${hoje.replace(/\//g, '-')}`;
-  setTimeout(() => { window.print(); document.title = tt; }, 150);
+  const m12 = c.meses.slice(-12);
+  const bars = opBars({W: 344, H: 122, labels: m12.map(m => MES[+m.m.slice(5, 7) - 1]), vals: m12.map(m => m.r + m.a), colors: m12.map(m => m.r > 0 ? OPC.bar : OPC.bar2), vfmt: v => mk[2].format(v)});
+  const amort = m12.some(m => m.a > 0);
+  const rendNota = `${c.nRend12 ? `${rs(c.rend12)} por cota em 12 meses (${c.nRend12} pagamentos)` : 'Sem rendimentos nos últimos 12 meses'}${c.dy12 != null ? ` · dividend yield ${pct(c.dy12, 2)}` : ''}${amort ? ' · amortizações em cinza' : ''}.`;
+  // coluna da direita
+  const right = [];
+  if (rg) {
+    right.push(`<section><h3>Indicadores do relatório gerencial <small>${sx(rg.refTxt || ym(rg.ref))}</small></h3><dl class="kv">${(rg.kpis || []).slice(0, 12).map(k => `<dt>${sx(k.l)}</dt><dd>${sx(k.v)}</dd>`).join('')}</dl></section>`);
+    (rg.div || []).slice(0, 2).forEach(d => right.push(`<section><h3>${sx(d.t)}</h3>${opHb(d.i.map(x => ({l: x[0], v: x[1]})), 6)}</section>`));
+    if (rg.destaques && rg.destaques.length) right.push(`<section><h3>Destaques</h3><ul>${rg.destaques.slice(0, 4).map(s => `<li>${sx(s)}</li>`).join('')}</ul></section>`);
+  } else {
+    const kv = [];
+    if (F.nImoveis) kv.push(['Imóveis informados à CVM', mk[0].format(F.nImoveis)]);
+    if (c.area) kv.push(['Área total', mk[0].format(c.area) + ' m²']);
+    if (c.vac != null) kv.push(['Vacância (pond. receita)', pct(c.vac, 1)]);
+    if (c.inad != null) kv.push(['Inadimplência (pond. receita)', pct(c.inad, 1)]);
+    if (c.maiorImovel != null) kv.push(['Maior imóvel (% receita)', pct(c.maiorImovel, 0)]);
+    if (F.ativosTipo && F.ativosTipo.length) F.ativosTipo.slice(0, 3).forEach(x => kv.push([`${x.tp} (${x.n})`, mny(x.v)]));
+    if (c.alav != null && c.alav > 0.005) kv.push(['Obrigações ÷ ativo', pct(c.alav, 1)]);
+    if (F.ativo) kv.push(['Ativo total', mny(F.ativo)]);
+    if (kv.length) right.push(`<section><h3>Indicadores da carteira <small>CVM${F.triRef ? ' · ' + ymd(F.triRef) : ''}</small></h3><dl class="kv">${kv.slice(0, 10).map(k => `<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('')}</dl></section>`);
+    const divs = [];
+    if (F.inqSetor && F.inqSetor.length) divs.push(['Inquilinos por setor (% da receita)', shares(F.inqSetor)]);
+    if (c.uf.length) divs.push(['Receita por estado', c.uf]);
+    if (F.contratosVenc && F.contratosVenc.length) divs.push(['Vencimento dos contratos (% da receita)', shares(F.contratosVenc)]);
+    if (F.ativosTipo && F.ativosTipo.length) divs.push(['Carteira de títulos e cotas', shares(F.ativosTipo.map(x => ({l: x.tp, v: x.v})))]);
+    if (F.prazo && F.prazo.length) divs.push(['Prazo de vencimento da carteira', shares(F.prazo)]);
+    divs.slice(0, 2).forEach(([tt, it]) => right.push(`<section><h3>${tt}</h3>${opHb(it, 6)}</section>`));
+    if (insights.length > 2) right.push(`<section><h3>Destaques</h3><ul>${insights.slice(2, 6).map(s => `<li>${s}</li>`).join('')}</ul></section>`);
+  }
+  const left = [`<section><h3>Retorno total em 5 anos <small>base 0%, rendimentos reinvestidos</small></h3>${chart || '<div class="nt">Sem série de preços suficiente.</div>'}${retTab}</section>`,
+    `<section><h3>Rendimentos por cota <small>R$, mês da data-com, 12 meses</small></h3>${bars}<div class="nt">${rendNota}</div></section>`];
+  if (c.comp.length) left.push(`<section><h3>Composição do ativo <small>CVM · ${ym(F.compRef)}</small></h3>${opHb(c.comp, 5)}</section>`);
+  const fontes = `CVM (informes mensal e trimestral), B3, Yahoo Finance e Fundamentus${rg ? `; relatório gerencial de ${sx(rg.refTxt || ym(rg.ref))} publicado no Fundos.NET` : ''}`;
+  const body = `<div class="page"><div class="in">
+  <header><div><div class="tk">${sx(t)}<span class="pill">${sx(F.cat)}</span><span class="pill">${sx(F.setor)}</span></div><div class="nm">${sx(nomeFundo(F))}</div></div>
+    <div class="hr"><div class="lb">Ficha do fundo</div><div class="px">${rs(F.preco)}</div><div class="dt">fechamento de ${ymd(F.precoData)}</div></div></header>
+  <div class="gold"></div>
+  <div class="kp">${kp('P/VP', num(c.pvp, 2), 'VP/cota ' + rs(c.vp))}${kp('Dividend yield 12m', pct(c.dy12, 2), c.nRend12 ? rs(c.rend12) + ' por cota' : '')}${kp('Último rendimento', rs(c.ultRend), c.ultRendD ? 'data-com ' + ymd(c.ultRendD) : '')}${kp('Retorno 12 meses', pct(r12 ? r12.f : null, 1, true), r12 ? 'IFIX ' + pct(r12.i, 1, true) + ' · CDI ' + pct(r12.c, 1, true) : '')}${kp('Patrimônio líquido', mny(F.pl), F.ref ? 'informe ' + ym(F.ref) : '')}${kp('Cotistas', F.cotistas ? mk[0].format(F.cotistas) : '–', F.cotas ? mk[0].format(F.cotas) + ' cotas' : '')}</div>
+  <div class="info">${info.map(x => `<div><span>${x[0]}</span>${sx(x[1])}</div>`).join('')}</div>
+  ${visao ? `<div class="visao"><h3>Visão geral</h3><p>${visao}</p></div>` : ''}
+  <div class="cols"><div>${left.join('')}</div><div>${right.join('')}</div></div>
+  <footer><div>Fontes: ${fontes}. Retorno total com rendimentos reinvestidos, bruto de impostos. Dados do relatório gerencial transcritos do documento original.</div><div>Material informativo, sem recomendação de investimento. Rentabilidade passada não é garantia de rentabilidade futura. · cmjmauricio.github.io/backtest-ifix · gerado em ${hoje}</div></footer>
+  </div></div>`;
+  const style = `
+*{box-sizing:border-box} html,body{margin:0} body{background:#e9ecf0;font:10.4px/1.42 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:${OPC.ink};-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:${OPC.navy};color:#fff;font-size:13px}
+.bar button{font:600 13px "Segoe UI",system-ui,sans-serif;border:0;border-radius:7px;padding:8px 16px;cursor:pointer;background:${OPC.gold};color:${OPC.navy}}
+.bar button.g{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)} .bar button:disabled{opacity:.6;cursor:wait} .bar span{opacity:.8;font-size:12px}
+.page{width:210mm;height:297mm;margin:18px auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);overflow:hidden;position:relative}
+.in{padding:11mm 11mm 9mm;transform-origin:top left}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+.tk{font-size:27px;font-weight:800;color:${OPC.navy};letter-spacing:-.3px;line-height:1}
+.pill{display:inline-block;vertical-align:middle;margin-left:7px;font-size:9px;font-weight:600;letter-spacing:.2px;padding:3px 8px;border-radius:10px;background:#eef2f7;color:${OPC.navy};position:relative;top:-3px}
+.nm{font-size:11.5px;color:${OPC.ink2};margin-top:5px}
+.hr{text-align:right} .hr .lb{font-size:8.5px;text-transform:uppercase;letter-spacing:1.2px;color:${OPC.gold};font-weight:700} .hr .px{font-size:21px;font-weight:750;color:${OPC.navy};line-height:1.15} .hr .dt{font-size:8.5px;color:${OPC.ink2}}
+.gold{height:3px;background:linear-gradient(90deg,${OPC.navy} 0 22%,${OPC.gold} 22% 100%);margin:9px 0 10px;border-radius:2px}
+.kp{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid ${OPC.grid};border-radius:8px;overflow:hidden}
+.kp .k{padding:7px 9px;border-left:1px solid ${OPC.grid}} .kp .k:first-child{border-left:0}
+.kp span{display:block;font-size:8.2px;text-transform:uppercase;letter-spacing:.5px;color:${OPC.ink2}} .kp b{display:block;font-size:15.5px;font-weight:750;color:${OPC.navy};margin:2px 0 1px;white-space:nowrap} .kp em{font-style:normal;font-size:8.2px;color:${OPC.ink2};display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 14px;margin:9px 0 2px;padding:7px 10px;background:#f5f7fa;border-radius:8px;font-size:9px}
+.info div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .info span{display:block;font-size:7.8px;text-transform:uppercase;letter-spacing:.5px;color:${OPC.ink2}}
+h3{font-size:9.6px;font-weight:750;text-transform:uppercase;letter-spacing:.6px;color:${OPC.navy};margin:0 0 6px;padding-bottom:3px;border-bottom:1.5px solid ${OPC.gold}}
+h3 small{font-size:8px;font-weight:500;text-transform:none;letter-spacing:0;color:${OPC.ink2};margin-left:5px}
+.visao{margin-top:10px} .visao p{margin:0;font-size:10.6px;color:${OPC.ink}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:11px}
+section{margin-bottom:14px} svg{display:block}
+.rt{width:100%;border-collapse:collapse;font-size:9px;margin-top:5px;font-variant-numeric:tabular-nums}
+.rt th{font-weight:600;color:${OPC.ink2};text-align:right;padding:2px 4px;border-bottom:1px solid ${OPC.grid};font-size:8.4px} .rt td{text-align:right;padding:2.5px 4px;border-bottom:1px solid #f0f2f5}
+.rt td:first-child,.rt th:first-child{text-align:left;font-weight:600} .rt i{display:inline-block;width:9px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle} .rt .neg{color:#b4232a}
+.nt{font-size:8.6px;color:${OPC.ink2};margin-top:4px}
+.hb{display:grid;grid-template-columns:44% 1fr 38px;gap:5px 7px;align-items:center;font-size:9.5px}
+.hb .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hb .b{height:7px;background:#eef1f5;border-radius:4px;overflow:hidden} .hb .b i{display:block;height:100%;background:${OPC.bar};border-radius:4px} .hb .v{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+dl.kv{display:grid;grid-template-columns:1fr auto;margin:0;font-size:9.5px} dl.kv dt{color:${OPC.ink2};padding:3.5px 8px 3.5px 0;border-bottom:1px solid #f0f2f5} dl.kv dd{margin:0;padding:3.5px 0;border-bottom:1px solid #f0f2f5;text-align:right;font-weight:650;color:${OPC.ink}}
+ul{margin:0;padding-left:13px;font-size:9.6px} li{margin:0 0 5px} li::marker{color:${OPC.gold}}
+footer{position:absolute;left:11mm;right:11mm;bottom:7mm;border-top:1px solid ${OPC.grid};padding-top:5px;font-size:7.6px;color:${OPC.ink2};line-height:1.4}
+@page{size:A4;margin:0}
+@media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none}}`;
+  const script = `
+const ARQ = ${JSON.stringify(arq)};
+function ajusta(){ const pg = document.querySelector('.page'), inn = document.querySelector('.in'), ft = document.querySelector('footer');
+  inn.style.transform = ''; inn.style.width = '';
+  const lim = pg.clientHeight - ft.offsetHeight - 26, h = inn.scrollHeight;
+  if (h > lim) { const s = lim / h; inn.style.transform = 'scale(' + s.toFixed(4) + ')'; inn.style.width = (100 / s).toFixed(2) + '%'; } }
+ajusta();
+const carrega = src => new Promise((ok, er) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = er; document.head.appendChild(s); });
+async function baixar(b){ b.disabled = true; const t0 = b.textContent; b.textContent = 'Gerando o PDF…';
+  try {
+    if (!window.html2canvas) await carrega('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if (!window.jspdf) await carrega('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const pg = document.querySelector('.page'); const sh = pg.style.boxShadow; pg.style.boxShadow = 'none';
+    const cv = await html2canvas(pg, {scale: 3, backgroundColor: '#ffffff', logging: false}); pg.style.boxShadow = sh;
+    const pdf = new jspdf.jsPDF({unit: 'mm', format: 'a4', compress: true});
+    pdf.setProperties({title: ARQ});
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+    pdf.save(ARQ + '.pdf');
+  } catch (e) { alert('Não foi possível gerar o arquivo aqui. Use "Imprimir / salvar como PDF".'); }
+  b.disabled = false; b.textContent = t0; }`;
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${sx(arq)}</title><style>${style}</style></head><body>
+<div class="bar"><button onclick="baixar(this)">⬇ Baixar PDF</button><button class="g" onclick="window.print()">🖨 Imprimir / salvar como PDF</button><span>${sx(t)} · página A4</span></div>
+${body}<script>${script}<\/script></body></html>`;
+}
+async function onePager() {
+  const t = (ST.fi || '').toUpperCase(); if (!D.f[t]) { alert('Escolha um fundo primeiro.'); return; }
+  const w = window.open('', '_blank');   // aberta já no clique (senão o navegador bloqueia a nova guia)
+  if (w) w.document.write('<!DOCTYPE html><title>Gerando…</title><body style="font:15px system-ui;padding:40px;color:#1F3A5B">Gerando o one-pager de ' + t + '…</body>');
+  let F; try { F = await carregaFicha(t); } catch (e) { if (w) w.close(); alert('Ficha indisponível.'); return; }
+  const html = opDoc(t, F, fichaCalc(F));
+  if (w && !w.closed) { w.document.open(); w.document.write(html); w.document.close(); }
+  else alert('O navegador bloqueou a nova guia. Permita pop-ups deste site e clique de novo.');
 }
 
 function vMetodo() {
