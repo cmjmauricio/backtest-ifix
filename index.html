@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backtest IFIX · desde 2010</title>
+<meta name="description" content="Backtest do IFIX desde a criação (dez/2010): comparação com CDI, IPCA, IPCA + X%, Ibovespa e IDIV, fundos listados (FII, FI-Infra, Fiagro, FIP-IE), quedas e recuperações, janelas móveis e simulador de aportes.">
+<style>
+:root{
+  color-scheme:light;
+  --page:#f4f6f9; --surface:#ffffff; --ink:#191919; --ink2:#5f6670; --grid:#e7e7e7; --axis:#c2c2c2; --line:rgba(11,11,11,.10);
+  --navy:#1F3A5B; --navy2:#2b4c73; --gold:#E0B84C; --soft:#eef2f7;
+  --up:#006c10; --down:#c22f30; --chip:#eef2f7;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+  --band-down:rgba(236,70,71,.13); --band-rec:rgba(37,125,224,.07);
+  --hpos:37,125,224; --hneg:220,60,61;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747; --line:rgba(255,255,255,.10);
+    --navy:#14283f; --navy2:#1F3A5B; --soft:#222a33; --chip:#242b33;
+    --up:#53c556; --down:#eb6263;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+    --band-down:rgba(235,98,99,.16); --band-rec:rgba(51,140,237,.10);
+    --hpos:51,140,237; --hneg:235,98,99;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--s1)}
+header{background:var(--navy);color:#fff;padding:18px 22px 0}
+header .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px;max-width:1280px;margin:0 auto}
+header h1{margin:0;font-size:22px;letter-spacing:.2px}
+header h1 b{color:var(--gold)}
+header .sub{opacity:.85;font-size:13px}
+header .upd{font-size:12px;opacity:.85;background:rgba(255,255,255,.1);padding:4px 10px;border-radius:12px}
+nav{max-width:1280px;margin:12px auto 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav a{color:#dfe6ef;text-decoration:none;padding:9px 14px;border-radius:8px 8px 0 0;white-space:nowrap;font-weight:500}
+nav a:hover{background:rgba(255,255,255,.08)}
+nav a.on{background:var(--page);color:var(--ink)}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
+section{display:none}
+section.on{display:block}
+h2{font-size:19px;margin:4px 0 4px}
+h3{font-size:15px;margin:0 0 8px}
+.lead{color:var(--ink2);margin:0 0 14px;max-width:900px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:14px}
+.row>.card{flex:1 1 300px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.ctl label{color:var(--ink2);font-size:12px;display:flex;align-items:center;gap:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--chip);border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;color:var(--ink);padding:5px 10px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px}
+.seg button.on{background:var(--navy);color:#fff}
+input,select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--axis);border-radius:6px;background:var(--surface);color:var(--ink)}
+input[type=number]{width:110px}
+button.btn{font:inherit;font-size:13px;border:1px solid var(--navy);background:var(--navy);color:#fff;padding:5px 12px;border-radius:6px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border-color:var(--axis)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:3px 6px 3px 10px;font-size:13px;cursor:pointer;user-select:none}
+.chip.off{opacity:.55}
+.chip .sw{width:14px;height:3px;border-radius:2px}
+.chip .x{border:0;background:transparent;color:var(--ink2);cursor:pointer;font-size:14px;padding:0 4px}
+.tog{display:inline-flex;align-items:center;gap:5px;border:1px dashed var(--axis);border-radius:16px;padding:3px 10px;font-size:13px;cursor:pointer;background:transparent;color:var(--ink)}
+.tog.on{border-style:solid;border-color:var(--navy);background:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .t{color:var(--ink2);font-size:12px}
+.kpi .v{font-size:24px;font-weight:650;margin-top:2px}
+.kpi .s{color:var(--ink2);font-size:12px;margin-top:2px}
+.pos{color:var(--up)} .neg{color:var(--down)}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font-size:11px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+.chart .lbl{fill:var(--ink);font-size:11.5px}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.14);border-radius:8px;padding:7px 9px;font-size:12px;z-index:5;min-width:140px;display:none;white-space:nowrap}
+.tip .d{font-weight:600;margin-bottom:3px}
+.tip .r{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.tip .r span:first-child{display:flex;align-items:center;gap:6px}
+.tip i{display:inline-block;width:10px;height:3px;border-radius:2px}
+.tw{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--soft);font-weight:600;font-size:12px;color:var(--ink);cursor:default;z-index:1}
+th.s{cursor:pointer}
+th.s:hover{text-decoration:underline}
+td.l,th.l{text-align:left}
+tr.cl{cursor:pointer}
+tr.cl:hover td{background:var(--soft)}
+tr.hl td{background:rgba(224,184,76,.18)}
+td.nm{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.heat td{text-align:center;min-width:54px}
+.note{color:var(--ink2);font-size:12px;margin-top:8px}
+ul.ins{margin:0;padding-left:18px}
+ul.ins li{margin:6px 0}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:var(--chip);color:var(--ink2)}
+.tag.red{background:rgba(var(--hneg),.15);color:var(--down)}
+.tag.blue{background:rgba(var(--hpos),.15);color:var(--s1)}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink2);margin:2px 0 6px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:14px;height:10px;border-radius:2px}
+.leg i.ln{height:3px}
+.msg{color:var(--ink2);padding:20px;text-align:center}
+footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--ink2);font-size:12px}
+@media (max-width:640px){ header h1{font-size:19px} .kpi .v{font-size:20px} main{padding:12px 10px 30px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Backtest <b>IFIX</b></h1><div class="sub">Retorno total desde a criação do índice (30/12/2010) · índices, fundos listados, quedas e recuperações</div></div>
+    <div class="upd" id="upd">carregando…</div>
+  </div>
+  <nav id="nav">
+    <a href="#inicio">Visão geral</a>
+    <a href="#comparar">Comparar</a>
+    <a href="#simulador">Simulador de aportes</a>
+    <a href="#fundos">Fundos x índices</a>
+    <a href="#quedas">Quedas e recuperações</a>
+    <a href="#janelas">Janelas móveis</a>
+    <a href="#mensal">Mapa mensal</a>
+    <a href="#metodo">Metodologia</a>
+  </nav>
+</header>
+<main>
+<section id="s-inicio">
+  <h2>Visão geral</h2>
+  <p class="lead">O IFIX é um índice de <b>retorno total</b>: considera a variação das cotas e os rendimentos distribuídos, reinvestidos. Tudo aqui é bruto de impostos e taxas de corretagem.</p>
+  <div class="kpis" id="iniK"></div>
+  <div class="card"><h3>R$ 10.000 investidos em 30/12/2010</h3><div class="chips" id="iniLeg"></div><div class="chart" id="iniC"></div></div>
+  <div class="card"><h3>O que os dados mostram</h3><ul class="ins" id="iniIns"></ul></div>
+</section>
+
+<section id="s-comparar">
+  <h2>Comparar IFIX, índices e fundos</h2>
+  <p class="lead">Escolha o período e os ativos. Fundos começam quando há cotação e histórico de rendimentos (em geral a partir de 2016–2017); antes disso aparecem como "desde".</p>
+  <div class="card">
+    <div class="ctl"><span id="cmpPer"></span></div>
+    <div class="ctl">
+      <div class="chips" id="cmpIdx"></div>
+      <label>IPCA + <input type="number" id="ipcaX" step="0.5" min="0" max="20" style="width:64px" placeholder="%"> % <button class="btn ghost" id="ipcaXb">Incluir</button></label>
+    </div>
+    <div class="ctl">
+      <label>Fundo <input id="fIn" list="fList" placeholder="ticker ou nome (ex.: HGLG11)" style="width:300px"></label>
+      <button class="btn" id="fAdd">Adicionar</button>
+      <label><input type="checkbox" id="cmpLog"> escala logarítmica</label>
+      <label><input type="checkbox" id="cmpReal"> descontar a inflação (retorno real)</label>
+    </div>
+    <div class="chips" id="cmpSel"></div>
+  </div>
+  <div class="card"><h3 id="cmpT">Retorno acumulado</h3><div class="chart" id="cmpC"></div></div>
+  <div class="card"><h3>Resumo do período</h3><div class="tw" id="cmpTab"></div><div class="note">Volatilidade anualizada a partir dos retornos semanais. Sharpe = (retorno a.a. − CDI a.a. no mesmo período) ÷ volatilidade. "% do CDI" = retorno do ativo ÷ retorno do CDI na mesma janela (sempre nominal).</div></div>
+  <div class="card"><h3>Distância do topo (drawdown)</h3><div class="chart" id="cmpDD"></div></div>
+  <div class="card"><h3>Retorno por ano</h3><div class="tw" id="cmpAno"></div></div>
+</section>
+
+<section id="s-simulador">
+  <h2>Simulador de aportes</h2>
+  <p class="lead">Quanto teria hoje quem aplicasse um valor inicial e fizesse aportes mensais em cada alternativa. Usa os ativos escolhidos na aba <a href="#comparar">Comparar</a>.</p>
+  <div class="card">
+    <div class="ctl">
+      <label>Valor inicial (R$) <input type="number" id="simIni" min="0" step="1000"></label>
+      <label>Aporte mensal (R$) <input type="number" id="simAp" min="0" step="100"></label>
+      <label>Início <input type="month" id="simDe"></label>
+      <label>Fim <input type="month" id="simAte"></label>
+      <label>Corrigir o aporte pela inflação <input type="checkbox" id="simCor"></label>
+    </div>
+    <div class="chips" id="simSel"></div>
+  </div>
+  <div class="kpis" id="simK"></div>
+  <div class="card"><h3>Patrimônio ao longo do tempo</h3><div class="chart" id="simC"></div></div>
+  <div class="card"><h3>Resultado</h3><div class="tw" id="simTab"></div><div class="note">Aportes feitos no fechamento do último pregão de cada mês. TIR = taxa interna de retorno anual dos aportes. Sem impostos e sem custos.</div></div>
+</section>
+
+<section id="s-fundos">
+  <h2>Fundos listados x índices</h2>
+  <p class="lead">Todos os FIIs, FI-Infras, Fiagros e FIP-IEs listados com histórico, contra o índice escolhido, sempre na mesma janela de tempo de cada fundo. Clique numa linha para levar o fundo à aba Comparar.</p>
+  <div class="card">
+    <div class="ctl"><span id="fuPer"></span></div>
+    <div class="ctl">
+      <label>Comparar com <select id="fuB"></select></label>
+      <div class="chips" id="fuCat"></div>
+      <label>Setor <select id="fuSet"></select></label>
+      <label>Busca <input id="fuQ" placeholder="ticker ou nome" style="width:170px"></label>
+      <label><input type="checkbox" id="fuFull"> só fundos com histórico no período inteiro</label>
+    </div>
+  </div>
+  <div class="kpis" id="fuK"></div>
+  <div class="row">
+    <div class="card" style="flex:2 1 520px"><h3>Risco x retorno</h3><div class="leg" id="fuLeg"></div><div class="chart" id="fuSc"></div></div>
+    <div class="card" style="flex:1 1 320px"><h3>Por categoria</h3><div class="tw" id="fuCatT" style="max-height:none"></div><h3 style="margin-top:14px">Por setor</h3><div class="tw" id="fuSetT" style="max-height:330px"></div></div>
+  </div>
+  <div class="card"><h3>Todos os fundos</h3><div class="tw" id="fuTab"></div><div class="note">Considera só fundos listados hoje: fundos que foram liquidados ou deixaram a bolsa não entram (viés de sobrevivência — o resultado médio tende a parecer melhor do que foi).</div></div>
+</section>
+
+<section id="s-quedas">
+  <h2>Quedas e recuperações do IFIX</h2>
+  <p class="lead">Todas as quedas a partir do patamar escolhido, pelos fechamentos diários da B3. Uma queda só termina quando o índice sobe o mesmo percentual a partir do fundo; "recuperação" é a volta ao pico anterior.</p>
+  <div class="card"><div class="ctl"><span>Queda mínima</span><span id="qTh"></span></div></div>
+  <div class="kpis" id="qK"></div>
+  <div class="card"><h3>IFIX diário com as quedas</h3><div class="leg"><span><i style="background:var(--band-down)"></i>do pico ao fundo</span><span><i style="background:var(--band-rec)"></i>do fundo até voltar ao pico</span></div><div class="chart" id="qC"></div></div>
+  <div class="card"><h3>Foi em linha reta? O caminho de cada queda</h3><p class="note" style="margin-top:0">Cada linha começa no pico (0%) e vai até voltar a ele. Eixo horizontal em pregões desde o pico.</p><div class="chips" id="qOvLeg"></div><div class="chart" id="qOv"></div></div>
+  <div class="card"><h3>Todas as quedas</h3><div class="tw" id="qTab"></div><div class="note">Repique = alta de 3% ou mais no meio da queda; recaída = nova queda de 3% ou mais durante a recuperação. "Linha reta" = nenhum repique de 3%. Retornos +3m…+36m medidos a partir do fundo (não se somam).</div></div>
+  <div class="card"><h3>O que as quedas ensinam</h3><ul class="ins" id="qIns"></ul></div>
+  <div class="card"><h3>Comprar na queda compensa?</h3><p class="note" style="margin-top:0">Retorno do IFIX nos meses seguintes, conforme a distância do topo no dia da compra (todos os pregões desde 2010). Janelas se sobrepõem: os dias não são independentes.</p><div class="tw" id="qBuy" style="max-height:none"></div></div>
+</section>
+
+<section id="s-janelas">
+  <h2>Janelas móveis</h2>
+  <p class="lead">Em vez de um único ponto de partida, todas as janelas possíveis: em quantas o ativo ganhou do índice escolhido, e qual a pior e a melhor experiência de quem ficou o prazo todo.</p>
+  <div class="card"><div class="ctl">
+    <label>Ativo <input id="jmA" list="fList" style="width:220px" placeholder="IFIX ou ticker"></label>
+    <label>Comparar com <select id="jmB"></select></label>
+    <span>Janela</span><span id="jmN"></span>
+  </div></div>
+  <div class="kpis" id="jmK"></div>
+  <div class="card"><h3 id="jmT">Retorno ao ano em cada janela</h3><div class="chips" id="jmLeg"></div><div class="chart" id="jmC"></div></div>
+  <div class="card"><h3>Todas as janelas</h3><div class="tw" id="jmTab" style="max-height:none"></div></div>
+</section>
+
+<section id="s-mensal">
+  <h2>Mapa mensal do IFIX</h2>
+  <p class="lead">Retorno de cada mês (fechamento ÷ fechamento do mês anterior), o ano e a comparação com o CDI.</p>
+  <div class="card"><div class="tw" id="mHeat" style="max-height:none"></div><div class="note" id="mNote"></div></div>
+</section>
+
+<section id="s-metodo">
+  <h2>Metodologia e fontes</h2>
+  <div class="card"><ul class="ins">
+    <li><b>IFIX, Ibovespa e IDIV</b>: pontuação diária de fechamento publicada pela B3. Os três já são índices de retorno total (rendimentos reinvestidos). Base: 30/12/2010 = 1.000 pontos no IFIX.</li>
+    <li><b>CDI</b>: taxa diária (Banco Central, SGS 12), acumulada por dia útil. <b>IPCA</b>: variação mensal (SGS 433), distribuída pelos dias do mês; mês ainda não divulgado fica parado. <b>IPCA + X%</b>: IPCA × (1 + X%) ao ano, pro rata por dia corrido. <b>Selic</b>: meta do Copom (SGS 432).</li>
+    <li><b>Fundos</b>: preço de fechamento diário (Yahoo Finance, ajustado por desdobramentos) e rendimentos e amortizações por data-com (Fundamentus, que reproduz os avisos do Fundos.NET). O provento é reinvestido no fechamento da data-ex (1º pregão depois da data-com). A série de cada fundo começa quando há histórico de proventos (o Fundos.NET começa em 2016–2017). Cotações com saltos absurdos que voltam ao patamar são descartadas.</li>
+    <li>Gráficos e estatísticas de índices e fundos usam a grade <b>semanal</b> (último pregão de cada semana e de cada mês). Quedas, mapa mensal e "comprar na queda" usam o IFIX <b>diário</b>.</li>
+    <li><b>Viés de sobrevivência</b>: só entram fundos listados hoje. Fundos encerrados, incorporados ou deslistados ficam de fora.</li>
+    <li>Tudo é <b>bruto</b>: sem imposto de renda (o CDI e o IPCA + X% seriam tributados em aplicações de renda fixa comuns; rendimentos de FII para pessoa física em geral são isentos, ganho de capital não), sem corretagem e sem taxas.</li>
+    <li>Material educativo. <b>Não é recomendação de investimento.</b> Rentabilidade passada não é garantia de rentabilidade futura.</li>
+  </ul><div class="note" id="metaN"></div></div>
+</section>
+</main>
+<footer>Dados públicos: B3, Banco Central do Brasil, Yahoo Finance e Fundamentus. Não é recomendação de investimento; rentabilidade passada não é garantia de rentabilidade futura.</footer>
+<datalist id="fList"></datalist>
+
+<script>
+'use strict';
+// ---------- utilidades
+const $ = s => document.querySelector(s);
+const mk = (n => [0,1,2,3].map(d => new Intl.NumberFormat('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d})))();
+const pct = (x, d = 2, sg = false) => (x == null || !isFinite(x)) ? '–' : ((sg && x > 0 ? '+' : '') + mk[d].format(x * 100) + '%');
+const ppf = (x, d = 2) => (x == null || !isFinite(x)) ? '–' : ((x > 0 ? '+' : '') + mk[d].format(x * 100) + ' p.p.');
+const num = (x, d = 2) => (x == null || !isFinite(x)) ? '–' : mk[d].format(x);
+const brl = x => (x == null || !isFinite(x)) ? '–' : 'R$ ' + mk[0].format(x);
+const cls = x => x == null ? '' : (x > 0 ? 'pos' : x < 0 ? 'neg' : '');
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MESL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const ms = s => { const p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +(p[2] || 1)); };
+const fd = t => { const d = new Date(t); return String(d.getUTCDate()).padStart(2,'0') + '/' + String(d.getUTCMonth()+1).padStart(2,'0') + '/' + d.getUTCFullYear(); };
+const fmy = t => { const d = new Date(t); return MES[d.getUTCMonth()] + '/' + String(d.getUTCFullYear()).slice(2); };
+const yr = t => new Date(t).getUTCFullYear();
+const addM = (t, n) => { const d = new Date(t); const y = d.getUTCFullYear(), m = d.getUTCMonth() + n, day = d.getUTCDate(); const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return Date.UTC(y, m, Math.min(day, last)); };
+const YR = 365.25 * 864e5;
+function lastLE(a, x) { let lo = 0, hi = a.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m] <= x) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const median = a => { const b = a.filter(v => v != null && isFinite(v)).sort((x, y) => x - y); if (!b.length) return null; const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m-1] + b[m]) / 2; };
+const mean = a => { const b = a.filter(v => v != null && isFinite(v)); return b.length ? b.reduce((s, v) => s + v, 0) / b.length : null; };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+// ---------- estado
+const LS = 'backtestIfix1';
+const ST = Object.assign({
+  sel: ['ifix', 'cdi', 'ipca+6', 'ibov'], off: [], slot: {}, perC: {k: 'ini'}, log: true, real: false,
+  sim: {ini: 10000, ap: 1000, de: '', ate: '', cor: false},
+  perF: {k: '5'}, fuB: 'ifix', fuCat: [], fuSet: '', fuFull: true, fuSort: {k: 'aa', d: -1},
+  th: 0.10, jmA: 'IFIX', jmB: 'cdi', jmN: 60
+}, (() => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } })());
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (e) {} };
+
+// ---------- dados
+let D, T, TD, VD;
+const SER = {};
+const IDX = [['ifix','IFIX'],['cdi','CDI'],['ipca','IPCA'],['ipca+4','IPCA + 4%'],['ipca+6','IPCA + 6%'],['ipca+8','IPCA + 8%'],['ibov','Ibovespa'],['idiv','IDIV']];
+const nomeIdx = Object.fromEntries(IDX);
+function nome(id) { if (id.startsWith('F:')) return id.slice(2); if (nomeIdx[id]) return nomeIdx[id]; if (id.startsWith('ipca+')) return 'IPCA + ' + id.slice(5).replace('.', ',') + '%'; return id; }
+function ser(id) {
+  if (SER[id]) return SER[id];
+  let a = null;
+  if (id.startsWith('F:')) { const f = D.f[id.slice(2)]; if (!f) return null; a = new Array(T.length).fill(null); f.v.forEach((v, j) => a[f.i + j] = v); }
+  else if (id.startsWith('ipca+')) { const x = parseFloat(id.slice(5)) / 100; a = D.ix.ipca.map((v, k) => v * Math.pow(1 + x, (T[k] - T[0]) / YR)); }
+  else if (D.ix[id]) a = D.ix[id].map(v => v == null ? null : v);
+  return SER[id] = a;
+}
+function serR(id, real) { const a = ser(id); if (!real || !a) return a; const ip = D.ix.ipca; return a.map((v, k) => v == null ? null : v / ip[k]); }
+function fundoNome(t) { const f = D.f[t]; return f ? f.n : t; }
+
+// ---------- cores fixas por ativo (nunca pela posição): cada ativo escolhido guarda o seu slot
+const NSLOT = 8;
+const color = id => css('--s' + ((ST.slot[id] ?? 0) + 1));
+function giveSlot(id) { if (ST.slot[id] != null) return true; const used = new Set(ST.sel.filter(x => x !== id).map(x => ST.slot[x])); for (let s = 0; s < NSLOT; s++) if (!used.has(s)) { ST.slot[id] = s; return true; } return false; }
+function addSel(id) {
+  if (ST.sel.includes(id)) { ST.off = ST.off.filter(x => x !== id); return true; }
+  if (ST.sel.length >= NSLOT) { alert('No máximo 8 ativos ao mesmo tempo. Retire um antes de incluir outro.'); return false; }
+  ST.sel.push(id); delete ST.slot[id]; giveSlot(id); return true;
+}
+function delSel(id) { ST.sel = ST.sel.filter(x => x !== id); ST.off = ST.off.filter(x => x !== id); delete ST.slot[id]; }
+
+// ---------- período
+const PER = [['ano','No ano'],['1','1 ano'],['2','2 anos'],['3','3 anos'],['5','5 anos'],['10','10 anos'],['ini','Desde o início'],['cust','Personalizado']];
+function range(p, arr) {
+  let e = arr.length - 1;
+  if (p.k === 'cust' && p.ate) { const x = lastLE(arr, ms(p.ate)); if (x > 0) e = x; }
+  let s = 0;
+  if (p.k === 'ano') s = Math.max(0, lastLE(arr, Date.UTC(yr(arr[e]), 0, 1) - 1));
+  else if (/^\d+$/.test(p.k)) s = Math.max(0, lastLE(arr, addM(arr[e], -12 * +p.k)));
+  else if (p.k === 'cust' && p.de) s = Math.max(0, lastLE(arr, ms(p.de)));
+  if (s >= e) s = Math.max(0, e - 1);
+  return [s, e];
+}
+function perUI(el, p, onch) {
+  const iso = t => new Date(t).toISOString().slice(0, 10);
+  el.innerHTML = '<span class="seg">' + PER.map(([k, t]) => `<button data-k="${k}" class="${p.k === k ? 'on' : ''}">${t}</button>`).join('') + '</span>' +
+    (p.k === 'cust' ? ` <label style="display:inline-flex">De <input type="date" class="pde" min="${iso(T[0])}" max="${iso(T[T.length-1])}" value="${p.de || iso(T[0])}"></label> <label style="display:inline-flex">Até <input type="date" class="pate" min="${iso(T[0])}" max="${iso(T[T.length-1])}" value="${p.ate || iso(T[T.length-1])}"></label>` : '');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { p.k = b.dataset.k; perUI(el, p, onch); onch(); });
+  const de = el.querySelector('.pde'), ate = el.querySelector('.pate');
+  if (de) { de.onchange = () => { p.de = de.value; onch(); }; ate.onchange = () => { p.ate = ate.value; onch(); }; }
+}
+function segUI(el, opts, val, onch) {
+  el.innerHTML = '<span class="seg">' + opts.map(([k, t]) => `<button data-k="${k}" class="${String(val) === String(k) ? 'on' : ''}">${t}</button>`).join('') + '</span>';
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); onch(b.dataset.k); });
+}
+
+// ---------- estatísticas
+function stats(a, s, e) {
+  if (!a) return null;
+  let s0 = s; while (s0 < e && a[s0] == null) s0++;
+  if (s0 >= e || a[e] == null) return null;
+  const yrs = (T[e] - T[s0]) / YR, ret = a[e] / a[s0] - 1;
+  let sum = 0, sq = 0, n = 0, pk = a[s0], pki = s0, dd = 0, ddP = s0, ddT = s0;
+  for (let k = s0 + 1; k <= e; k++) {
+    const v = a[k], p = a[k - 1]; if (v == null || p == null) continue;
+    const r = Math.log(v / p); sum += r; sq += r * r; n++;
+    if (v > pk) { pk = v; pki = k; }
+    const d = v / pk - 1; if (d < dd) { dd = d; ddP = pki; ddT = k; }
+  }
+  const vol = n > 2 ? Math.sqrt((sq - sum * sum / n) / (n - 1)) * Math.sqrt(n / yrs) : null;
+  let b12 = null, w12 = null;
+  for (let k = s0 + 1; k <= e; k++) { const t0 = addM(T[k], -12); if (t0 < T[s0]) continue; const j = lastLE(T, t0); if (j < s0 || a[j] == null) continue; const r = a[k] / a[j] - 1; if (b12 == null || r > b12) b12 = r; if (w12 == null || r < w12) w12 = r; }
+  return {s0, e, yrs, ret, aa: yrs >= 0.999 ? Math.pow(1 + ret, 1 / yrs) - 1 : null, vol, dd, ddP, ddT, b12, w12};
+}
+const annual = (ret, yrs) => yrs >= 0.999 ? Math.pow(1 + ret, 1 / yrs) - 1 : null;
+
+// ---------- gráficos (SVG)
+const NS = 'http://www.w3.org/2000/svg';
+function niceTicks(lo, hi, n) {
+  const span = hi - lo || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  const st = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag; const out = [];
+  for (let v = Math.ceil(lo / st) * st; v <= hi + st * 1e-9; v += st) out.push(Math.abs(v) < st * 1e-9 ? 0 : v);
+  return out;
+}
+const LOGR = [-0.9,-0.8,-0.7,-0.6,-0.5,-0.4,-0.3,-0.2,-0.1,-0.05,0,0.05,0.1,0.2,0.3,0.5,0.75,1,1.5,2,3,4,5,7,10,15,20,30,50,75,100];
+function svgEl(tag, at, parent) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; }
+function chartHost(el) { el.innerHTML = ''; const tip = document.createElement('div'); tip.className = 'tip'; el.appendChild(tip); return tip; }
+
+// o = {x, series:[{id,name,color,y,dash,w}], i0, i1, log, yfmt, xnum, xfmt, h, refs:[{y,label}], bands:[{a,b,fill}], marks:[{i,y,label}], end:true, tip:(i)=>html}
+function lineChart(el, o) {
+  const tip = chartHost(el);
+  const W = Math.max(320, el.clientWidth || 800), H = o.h || 340;
+  const end = o.end !== false && W > 520;
+  const mL = 58, mR = end ? 128 : 14, mT = 10, mB = 26;
+  const i0 = o.i0 ?? 0, i1 = o.i1 ?? o.x.length - 1;
+  const f = o.log ? Math.log : (v => v);
+  let lo = Infinity, hi = -Infinity;
+  for (const s of o.series) for (let i = i0; i <= i1; i++) { const v = s.y[i]; if (v != null && isFinite(v) && (!o.log || v > 0)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+  (o.refs || []).forEach(r => { if (r.y < lo) lo = r.y; if (r.y > hi) hi = r.y; });
+  if (!isFinite(lo)) { el.insertAdjacentHTML('beforeend', '<div class="msg">Sem dados no período.</div>'); return; }
+  if (lo === hi) { lo = o.log ? lo * 0.95 : lo - 0.01; hi = o.log ? hi * 1.05 : hi + 0.01; }
+  let flo = f(lo), fhi = f(hi); const pad = (fhi - flo) * 0.05; flo -= pad; fhi += pad;
+  const xa = o.x[i0], xb = o.x[i1] === xa ? xa + 1 : o.x[i1];
+  const PX = x => mL + (x - xa) / (xb - xa) * (W - mL - mR);
+  const PY = v => mT + (fhi - f(v)) / (fhi - flo) * (H - mT - mB);
+  const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, height: H, role: 'img'}); el.insertBefore(svg, tip);
+  if (o.aria) svg.setAttribute('aria-label', o.aria);
+  // bandas
+  (o.bands || []).forEach(b => { const a = Math.max(b.a, i0), z = Math.min(b.b, i1); if (z < i0 || a > i1 || z < a) return; svgEl('rect', {x: PX(o.x[a]), y: mT, width: Math.max(1, PX(o.x[z]) - PX(o.x[a])), height: H - mT - mB, fill: b.fill}, svg); });
+  // eixo y
+  let yt;
+  if (o.log) { const cand = o.logMoney ? [].concat(...[0, 1, 2, 3, 4, 5, 6].map(p => [1, 1.5, 2, 3, 5, 7.5].map(m => m * Math.pow(10, p)))) : LOGR.map(r => 1 + r); const g = cand.filter(v => v >= Math.exp(flo) && v <= Math.exp(fhi)); yt = []; let last = -1e9; for (const v of g) { const py = PY(v); if (Math.abs(py - last) >= 26) { yt.push(v); last = py; } } }
+  else yt = niceTicks(Math.max(lo, o.yMin ?? -Infinity), hi, Math.max(3, Math.round((H - mT - mB) / 55)));
+  yt.forEach(v => { const y = PY(v); if (y < mT - 1 || y > H - mB + 1) return; svgEl('line', {x1: mL, x2: W - mR, y1: y, y2: y, stroke: css('--grid'), 'stroke-width': 1}, svg); const t = svgEl('text', {x: mL - 6, y: y + 3.5, 'text-anchor': 'end'}, svg); t.textContent = o.yfmt(v); });
+  (o.refs || []).forEach(r => { const y = PY(r.y); svgEl('line', {x1: mL, x2: W - mR, y1: y, y2: y, stroke: css('--axis'), 'stroke-width': 1.2, 'stroke-dasharray': r.dash || ''}, svg); if (r.label) { const t = svgEl('text', {x: mL + 4, y: y - 4}, svg); t.textContent = r.label; } });
+  svgEl('line', {x1: mL, x2: W - mR, y1: H - mB, y2: H - mB, stroke: css('--axis')}, svg);
+  // eixo x
+  if (o.xnum) { niceTicks(xa, xb, Math.max(3, Math.round((W - mL - mR) / 90))).forEach(v => { const x = PX(v); const t = svgEl('text', {x, y: H - mB + 15, 'text-anchor': 'middle'}, svg); t.textContent = (o.xfmt || num)(v); }); }
+  else {
+    const ys = (xb - xa) / YR; const step = ys > 24 ? 4 : ys > 12 ? 2 : ys > 2.5 ? 1 : 0;
+    const ticks = [];
+    if (step) { for (let y = yr(xa) + 1; y <= yr(xb); y++) if ((y - 2011) % step === 0 || step === 1) ticks.push([Date.UTC(y, 0, 1), String(y)]); }
+    else { const mstep = ys > 1.2 ? 3 : ys > 0.5 ? 2 : 1; const d = new Date(xa); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); while (t <= xb) { const m = new Date(t).getUTCMonth(); if (m % mstep === 0) ticks.push([t, fmy(t)]); t = addM(t, 1); } }
+    let lastX = -1e9; ticks.forEach(([t, l]) => { const x = PX(t); if (x < mL || x > W - mR || x - lastX < 34) return; lastX = x; svgEl('line', {x1: x, x2: x, y1: H - mB, y2: H - mB + 4, stroke: css('--axis')}, svg); const tx = svgEl('text', {x, y: H - mB + 15, 'text-anchor': 'middle'}, svg); tx.textContent = l; });
+  }
+  // séries
+  const lastPts = [];
+  o.series.forEach(s => {
+    let d = '', pen = false, lp = null;
+    for (let i = i0; i <= i1; i++) { const v = s.y[i]; if (v == null || !isFinite(v) || (o.log && v <= 0)) { pen = false; continue; } d += (pen ? 'L' : 'M') + PX(o.x[i]).toFixed(1) + ' ' + PY(v).toFixed(1); pen = true; lp = [i, v]; }
+    if (!d) return;
+    svgEl('path', {d, fill: 'none', stroke: s.color, 'stroke-width': s.w || 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': s.dash || ''}, svg);
+    if (lp && s.name) lastPts.push({s, y: PY(lp[1]), v: lp[1]});
+  });
+  (o.marks || []).forEach(m => { if (m.i < i0 || m.i > i1) return; const x = PX(o.x[m.i]), y = PY(m.y); svgEl('circle', {cx: x, cy: y, r: 4.5, fill: m.color || css('--down'), stroke: css('--surface'), 'stroke-width': 2}, svg); if (m.label) { const t = svgEl('text', {x, y: y + 16, 'text-anchor': 'middle', class: 'lbl'}, svg); t.textContent = m.label; } });
+  // rótulos no fim das linhas (afastados para não colidirem)
+  if (end && lastPts.length && lastPts.length <= 8) {
+    lastPts.sort((a, b) => a.y - b.y); const gap = 15;
+    for (let k = 1; k < lastPts.length; k++) if (lastPts[k].y - lastPts[k-1].y < gap) lastPts[k].y = lastPts[k-1].y + gap;
+    const over = lastPts[lastPts.length - 1].y - (H - mB); if (over > 0) lastPts.forEach(p => p.y -= over);
+    for (let k = lastPts.length - 2; k >= 0; k--) if (lastPts[k+1].y - lastPts[k].y < gap) lastPts[k].y = lastPts[k+1].y - gap;
+    lastPts.forEach(p => { const x = W - mR + 8; svgEl('rect', {x, y: p.y - 1.5, width: 10, height: 3, rx: 1.5, fill: p.s.color}, svg); const t = svgEl('text', {x: x + 14, y: p.y + 4, class: 'lbl'}, svg); t.textContent = p.s.name + ' ' + (o.endFmt || o.yfmt)(p.v); });
+  }
+  // camada de hover
+  const vl = svgEl('line', {y1: mT, y2: H - mB, stroke: css('--axis'), 'stroke-width': 1, visibility: 'hidden'}, svg);
+  const dots = o.series.map(s => svgEl('circle', {r: 4, fill: s.color, stroke: css('--surface'), 'stroke-width': 2, visibility: 'hidden'}, svg));
+  const hit = svgEl('rect', {x: mL, y: mT, width: W - mL - mR, height: H - mT - mB, fill: 'transparent'}, svg);
+  const move = ev => {
+    const r = svg.getBoundingClientRect(); const sx = (ev.clientX - r.left) * W / r.width;
+    const xv = xa + (sx - mL) / (W - mL - mR) * (xb - xa);
+    let i = lastLE(o.x, xv); if (i < i0) i = i0; if (i > i1) i = i1; if (i < i1 && Math.abs(o.x[i + 1] - xv) < Math.abs(o.x[i] - xv)) i++;
+    const x = PX(o.x[i]); vl.setAttribute('x1', x); vl.setAttribute('x2', x); vl.setAttribute('visibility', 'visible');
+    o.series.forEach((s, k) => { const v = s.y[i]; if (v == null || !isFinite(v)) { dots[k].setAttribute('visibility', 'hidden'); return; } dots[k].setAttribute('cx', x); dots[k].setAttribute('cy', PY(v)); dots[k].setAttribute('visibility', 'visible'); });
+    let html;
+    if (o.tip) html = o.tip(i);
+    else {
+      const rows = o.series.map(s => ({s, v: s.y[i]})).filter(r => r.v != null && isFinite(r.v) && r.s.name).sort((a, b) => b.v - a.v);
+      html = `<div class="d">${o.xnum ? (o.xfmt || num)(o.x[i]) : fd(o.x[i])}</div>` + rows.map(r => `<div class="r"><span><i style="background:${r.s.color}"></i>${esc(r.s.name)}</span><b>${(o.tipFmt || o.yfmt)(r.v)}</b></div>`).join('');
+    }
+    tip.innerHTML = html; tip.style.display = 'block';
+    const px = x * r.width / W; const tw = tip.offsetWidth; tip.style.left = (px + 14 + tw > r.width ? px - 14 - tw : px + 14) + 'px'; tip.style.top = Math.max(0, (ev.clientY - r.top) - 20) + 'px';
+  };
+  hit.addEventListener('mousemove', move); hit.addEventListener('touchstart', e => move(e.touches[0]), {passive: true}); hit.addEventListener('touchmove', e => move(e.touches[0]), {passive: true});
+  hit.addEventListener('mouseleave', () => { vl.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); tip.style.display = 'none'; });
+}
+
+// pontos: [{x,y,c,label,tip,id}]
+function scatter(el, o) {
+  const tip = chartHost(el);
+  const W = Math.max(320, el.clientWidth || 700), H = o.h || 380, mL = 58, mR = 14, mT = 10, mB = 36;
+  const xs = o.pts.map(p => p.x), ys = o.pts.map(p => p.y);
+  if (!xs.length) { el.insertAdjacentHTML('beforeend', '<div class="msg">Nenhum fundo com os filtros escolhidos.</div>'); return; }
+  let xl = Math.min(...xs, o.ref ? o.ref.x : Infinity), xh = Math.max(...xs, o.ref ? o.ref.x : -Infinity), yl = Math.min(...ys, o.ref ? o.ref.y : Infinity), yh = Math.max(...ys, o.ref ? o.ref.y : -Infinity);
+  // limita extremos (1% de cada lado) para não achatar o gráfico
+  const q = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.max(0, Math.round(p * (b.length - 1))))]; };
+  if (xs.length > 30) { xh = Math.max(q(xs, 0.99), o.ref ? o.ref.x : -Infinity); yl = Math.min(q(ys, 0.01), o.ref ? o.ref.y : Infinity); yh = Math.max(q(ys, 0.99), o.ref ? o.ref.y : -Infinity); }
+  xl = Math.max(0, xl - (xh - xl) * 0.04); xh += (xh - xl) * 0.04; const yp = (yh - yl) * 0.06 || 0.01; yl -= yp; yh += yp;
+  const PX = x => mL + (Math.min(xh, Math.max(xl, x)) - xl) / (xh - xl) * (W - mL - mR), PY = y => mT + (yh - Math.min(yh, Math.max(yl, y))) / (yh - yl) * (H - mT - mB);
+  const svg = svgEl('svg', {viewBox: `0 0 ${W} ${H}`, height: H}); el.insertBefore(svg, tip);
+  niceTicks(yl, yh, 6).forEach(v => { const y = PY(v); svgEl('line', {x1: mL, x2: W - mR, y1: y, y2: y, stroke: v === 0 ? css('--axis') : css('--grid')}, svg); const t = svgEl('text', {x: mL - 6, y: y + 3.5, 'text-anchor': 'end'}, svg); t.textContent = o.yfmt(v); });
+  niceTicks(xl, xh, Math.max(3, Math.round((W - mL - mR) / 90))).forEach(v => { const x = PX(v); svgEl('line', {x1: x, x2: x, y1: mT, y2: H - mB, stroke: css('--grid')}, svg); const t = svgEl('text', {x, y: H - mB + 15, 'text-anchor': 'middle'}, svg); t.textContent = o.xfmt(v); });
+  const tx = svgEl('text', {x: (mL + W - mR) / 2, y: H - 4, 'text-anchor': 'middle'}, svg); tx.textContent = o.xlab;
+  const ty = svgEl('text', {x: 12, y: (mT + H - mB) / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${(mT + H - mB) / 2})`}, svg); ty.textContent = o.ylab;
+  if (o.ref) { svgEl('line', {x1: mL, x2: W - mR, y1: PY(o.ref.y), y2: PY(o.ref.y), stroke: css('--ink2'), 'stroke-dasharray': '4 4'}, svg); const t = svgEl('text', {x: W - mR - 4, y: PY(o.ref.y) - 5, 'text-anchor': 'end', class: 'lbl'}, svg); t.textContent = o.ref.label; }
+  const ptsEl = o.pts.map(p => svgEl('circle', {cx: PX(p.x), cy: PY(p.y), r: 4.5, fill: p.c, 'fill-opacity': .8, stroke: css('--surface'), 'stroke-width': 1.5, style: o.click ? 'cursor:pointer' : ''}, svg));
+  if (o.ref) { const x = PX(o.ref.x), y = PY(o.ref.y); svgEl('path', {d: `M${x} ${y - 7}L${x + 7} ${y}L${x} ${y + 7}L${x - 7} ${y}Z`, fill: css('--ink'), stroke: css('--surface'), 'stroke-width': 2}, svg); }
+  ptsEl.forEach((c, k) => {
+    const p = o.pts[k];
+    c.addEventListener('mouseenter', ev => { c.setAttribute('r', 7); tip.innerHTML = p.tip; tip.style.display = 'block'; const r = svg.getBoundingClientRect(); const px = PX(p.x) * r.width / W, py = PY(p.y) * r.height / H; const tw = tip.offsetWidth; tip.style.left = (px + 12 + tw > r.width ? px - 12 - tw : px + 12) + 'px'; tip.style.top = Math.max(0, py - 30) + 'px'; });
+    c.addEventListener('mouseleave', () => { c.setAttribute('r', 4.5); tip.style.display = 'none'; });
+    if (o.click) c.addEventListener('click', () => o.click(p));
+  });
+}
+
+// tabela: cols [{k,t,f,l,cls}] rows [] ; opt {sort:{k,d}, onSort, onRow, hl}
+function table(el, cols, rows, opt = {}) {
+  const so = opt.sort;
+  if (so) { const c = cols.find(c => c.k === so.k); if (c) rows = rows.slice().sort((a, b) => { const x = c.v ? c.v(a) : a[c.k], y = c.v ? c.v(b) : b[c.k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * so.d; }); }
+  let h = '<table><thead><tr>' + cols.map(c => `<th class="${c.l ? 'l ' : ''}${opt.onSort && c.sort !== false ? 's' : ''}" data-k="${c.k}">${c.t}${so && so.k === c.k ? (so.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>';
+  h += rows.map((r, i) => `<tr data-i="${i}" class="${opt.onRow ? 'cl ' : ''}${opt.hl && opt.hl(r) ? 'hl' : ''}">` + cols.map(c => { const v = c.v ? c.v(r) : r[c.k]; return `<td class="${c.l ? 'l ' : ''}${c.cls ? c.cls(v, r) : ''}">${c.f ? c.f(v, r) : (v ?? '–')}</td>`; }).join('') + '</tr>').join('');
+  el.innerHTML = h + '</tbody></table>';
+  if (opt.onSort) el.querySelectorAll('th.s').forEach(th => th.onclick = () => { const k = th.dataset.k; opt.onSort(so && so.k === k ? {k, d: -so.d} : {k, d: -1}); });
+  if (opt.onRow) el.querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => opt.onRow(rows[+tr.dataset.i]));
+}
+const kpi = (t, v, s, c = '') => `<div class="kpi"><div class="t">${t}</div><div class="v ${c}">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+
+// ---------- quedas do IFIX (diário)
+const NOMES_Q = {'2013-02-04': 'Alta da Selic e taper tantrum (EUA)', '2015-07-16': 'Recessão e Selic a 14,25%', '2018-04-06': 'Greve dos caminhoneiros', '2020-01-03': 'Pandemia de Covid-19', '2021-02-12': 'Ciclo de alta da Selic', '2024-04-12': 'Risco fiscal e alta da Selic', '2026-10-23': 'Pós-eleição e alta dos juros futuros'};
+function selicEm(t) { let r = null; for (const [d, v] of D.selic) { if (ms(d) <= t) r = v; else break; } return r; }
+function swings(v, a, b, th, dir) { // conta repiques (dir=1, altas de th a partir de um mínimo) ou recaídas (dir=-1) entre a e b; devolve [n, maior]
+  let n = 0, best = 0, ext = v[a], mode = 0;
+  let run = v[a];
+  for (let i = a + 1; i <= b; i++) {
+    if (dir > 0) { run = Math.min(run, v[i]); best = Math.max(best, v[i] / run - 1); } else { run = Math.max(run, v[i]); best = Math.max(best, 1 - v[i] / run); }
+    if (mode === 0) { if (dir > 0 ? v[i] < ext : v[i] > ext) ext = v[i]; else if (dir > 0 ? v[i] / ext - 1 >= th : 1 - v[i] / ext >= th) { n++; mode = 1; ext = v[i]; } }
+    else { if (dir > 0 ? v[i] > ext : v[i] < ext) ext = v[i]; else if (dir > 0 ? 1 - v[i] / ext >= th : v[i] / ext - 1 >= th) { mode = 0; ext = v[i]; } }
+  }
+  return [n, best];
+}
+const QCACHE = {};
+function quedas(th) {
+  if (QCACHE[th]) return QCACHE[th];
+  const v = VD, t = TD, L = v.length; const piv = []; let modo = 'up', ext = 0;
+  for (let i = 1; i < L; i++) {
+    if (modo === 'up') { if (v[i] > v[ext]) ext = i; else if (v[i] / v[ext] - 1 <= -th) { piv.push(['P', ext]); modo = 'down'; ext = i; } }
+    else { if (v[i] < v[ext]) ext = i; else if (v[i] / v[ext] - 1 >= th) { piv.push(['F', ext]); modo = 'up'; ext = i; } }
+  }
+  const aberta = modo === 'down'; if (aberta) piv.push(['F', ext]);
+  const ev = [];
+  for (let k = 0; k < piv.length; k++) {
+    if (piv[k][0] !== 'P') continue;
+    const pk = piv[k][1], tr = piv[k + 1][1];
+    let rec = null; for (let i = tr + 1; i < L; i++) if (v[i] >= v[pk]) { rec = i; break; }
+    let half = null; const alvo = v[tr] + (v[pk] - v[tr]) / 2; for (let i = tr + 1; i < L; i++) if (v[i] >= alvo) { half = i; break; }
+    const e = {pk, tr, rec, half, queda: v[tr] / v[pk] - 1, pq: tr - pk, dq: Math.round((t[tr] - t[pk]) / 864e5), pr: rec != null ? rec - tr : null, dr: rec != null ? Math.round((t[rec] - t[tr]) / 864e5) : null,
+      emAndamento: aberta && k + 1 === piv.length - 1, nome: NOMES_Q[new Date(t[pk]).toISOString().slice(0, 10)] || '', selP: selicEm(t[pk]), selF: selicEm(t[tr])};
+    [e.rep, e.maxRep] = swings(v, pk, tr, 0.03, 1);
+    const fimRec = rec != null ? rec : L - 1; [e.rec3, e.maxRec] = tr < fimRec ? swings(v, tr, fimRec, 0.03, -1) : [0, 0];
+    let sabs = 0; for (let i = pk + 1; i <= tr; i++) sabs += Math.abs(Math.log(v[i] / v[i - 1])); e.efic = sabs ? Math.abs(Math.log(v[tr] / v[pk])) / sabs : 1;
+    e.fwd = {}; [3, 6, 12, 24, 36].forEach(m => { const a = addM(t[tr], m); e.fwd[m] = (!e.emAndamento && a <= t[L - 1]) ? v[lastLE(t, a)] / v[tr] - 1 : null; });
+    e.formaQ = e.rep === 0 ? 'Linha reta' : e.rep <= 2 ? (e.rep === 1 ? '1 repique' : '2 repiques') : 'Em degraus';
+    e.formaR = rec == null ? (e.emAndamento ? 'Em queda' : 'Ainda não voltou') : (e.rec3 === 0 ? 'Sem recaída' : e.maxRec >= 0.05 ? 'Com recaída forte' : 'Com recaídas leves');
+    ev.push(e);
+  }
+  return QCACHE[th] = ev;
+}
+
+// ---------- abas
+const VIEWS = {inicio: vInicio, comparar: vComparar, simulador: vSimulador, fundos: vFundos, quedas: vQuedas, janelas: vJanelas, mensal: vMensal, metodo: vMetodo};
+let cur = 'inicio';
+function go() {
+  cur = (location.hash || '#inicio').slice(1); if (!VIEWS[cur]) cur = 'inicio';
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('on', s.id === 's-' + cur));
+  VIEWS[cur]();
+}
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => VIEWS[cur](), 200); });
+window.addEventListener('hashchange', () => { go(); window.scrollTo(0, 0); });
+
+// ---------- Visão geral
+function vInicio() {
+  const e = T.length - 1, base = 10000;
+  const S = id => stats(ser(id), 0, e);
+  const sI = S('ifix'), sC = S('cdi'), sP = S('ipca'), s6 = S('ipca+6'), sB = S('ibov');
+  // distância do topo hoje (diário)
+  let pk = 0; for (let i = 1; i < VD.length; i++) if (VD[i] >= VD[pk]) pk = i;
+  const ddHoje = VD[VD.length - 1] / VD[pk] - 1;
+  const q10 = quedas(0.10);
+  const jan = rolling('ifix', 'cdi', 60);
+  $('#iniK').innerHTML =
+    kpi('IFIX desde 30/12/2010', pct(sI.ret, 0, true), `${pct(sI.aa, 2)} ao ano · ${num(VD[VD.length - 1], 0)} pontos`) +
+    kpi('CDI no mesmo período', pct(sC.ret, 0, true), `${pct(sC.aa, 2)} ao ano · IFIX = ${pct(sI.ret / sC.ret, 0)} do CDI`) +
+    kpi('IPCA + 6% no mesmo período', pct(s6.ret, 0, true), `${pct(s6.aa, 2)} ao ano · IPCA ${pct(sP.aa, 2)} a.a.`) +
+    kpi('Distância do topo hoje', pct(ddHoje, 2), `topo de ${fd(TD[pk])} (${num(VD[pk], 0)} pontos)`, cls(ddHoje)) +
+    kpi('Quedas de 10% ou mais', String(q10.length), `pior: ${pct(Math.min(...q10.map(x => x.queda)), 2)} · média ${pct(mean(q10.map(x => x.queda)), 2)}`) +
+    kpi('Janelas de 5 anos em que o IFIX ganhou do CDI', pct(jan.win, 0), `${jan.n} janelas semanais desde 2015`);
+  // gráfico em R$
+  const ids = ['ifix', 'cdi', 'ipca+6', 'ipca', 'ibov'];
+  const sl = {ifix: 0, cdi: 1, 'ipca+6': 3, ipca: 5, ibov: 2};
+  const series = ids.map(id => ({id, name: nome(id), color: css('--s' + (sl[id] + 1)), y: ser(id).map(v => v == null ? null : base * v / ser(id)[0])}));
+  $('#iniLeg').innerHTML = series.map(s => `<span class="chip" style="cursor:default"><span class="sw" style="background:${s.color}"></span>${s.name}</span>`).join('');
+  const kfmt = v => 'R$ ' + mk[0].format(v / 1000) + ' mil';
+  lineChart($('#iniC'), {x: T, series, log: true, logMoney: true, yfmt: kfmt, endFmt: kfmt, tipFmt: brl, h: 360, aria: 'Evolução de R$ 10.000 no IFIX, CDI, IPCA + 6%, IPCA e Ibovespa'});
+  // insights
+  const encer = q10.filter(x => x.fwd[12] != null);
+  const covid = q10.reduce((a, b) => b.queda < a.queda ? b : a);
+  const temp = q10.filter(x => x.dr != null);
+  const ratio = mean(temp.map(x => x.dr / Math.max(1, x.dq)));
+  const retas = q10.filter(x => x.rep === 0).length;
+  const buy = compraNaQueda();
+  const b10 = buy.find(b => b.k === 'p10'), bAll = buy.find(b => b.k === 'all');
+  const j12 = rolling('ifix', 'cdi', 12), j60 = jan, j120 = rolling('ifix', 'cdi', 120);
+  const jI6 = rolling('ifix', 'ipca+6', 60);
+  const corr = correl('ifix', 'ibov', 0, e);
+  const anos = anosRet(['ifix', 'cdi']); const ganhou = anos.filter(a => !a.parcial && a.ifix > a.cdi).length, tot = anos.filter(a => !a.parcial).length;
+  const ins = [
+    `R$ 10.000 aplicados no IFIX em 30/12/2010 viraram <b>${brl(base * (1 + sI.ret))}</b>; no CDI, ${brl(base * (1 + sC.ret))}; no IPCA + 6%, ${brl(base * (1 + s6.ret))}; no Ibovespa, ${brl(base * (1 + sB.ret))}.`,
+    `O IFIX ganhou do CDI em <b>${ganhou} de ${tot} anos fechados</b>. Em janelas de 12 meses ganhou em ${pct(j12.win, 0)} das vezes; em 5 anos, ${pct(j60.win, 0)}; em 10 anos, ${pct(j120.win, 0)}. Contra o IPCA + 6%, ganhou em ${pct(jI6.win, 0)} das janelas de 5 anos.`,
+    `Desde 2010 foram <b>${q10.length} quedas de 10% ou mais</b>. A pior foi a da ${esc(covid.nome || 'queda de ' + fd(TD[covid.pk]))}: ${pct(covid.queda, 2)} em ${covid.pq} pregões; o índice só voltou ao pico em ${covid.rec != null ? fd(TD[covid.rec]) : '—'}${covid.dr != null ? ` (${num(covid.dr / 365.25, 1)} anos depois do fundo)` : ''}.`,
+    `${retas} das ${q10.length} quedas foram em "linha reta" (sem nenhum repique de 3%). Nas demais, o índice ensaiou altas no caminho antes de achar o fundo — repiques não indicaram o fim da queda.`,
+    `Nas quedas já recuperadas, a volta ao pico levou em média <b>${num(ratio, 1)}×</b> o tempo da própria queda (em dias corridos).`,
+    `Depois das ${encer.length} quedas encerradas, o IFIX subiu em média <b>${pct(mean(encer.map(x => x.fwd[12])), 1, true)}</b> nos 12 meses seguintes ao fundo (de ${pct(Math.min(...encer.map(x => x.fwd[12])), 1, true)} a ${pct(Math.max(...encer.map(x => x.fwd[12])), 1, true)}).`,
+    `Comprando com o IFIX 10% ou mais abaixo do topo, o retorno médio em 12 meses foi de ${pct(b10.m12, 1, true)} (positivo em ${pct(b10.p12, 0)} dos dias), contra ${pct(bAll.m12, 1, true)} comprando em qualquer dia.`,
+    `Correlação semanal do IFIX com o Ibovespa desde 2011: ${num(corr, 2)} — os dois andam juntos só em parte, o que ajuda a diversificar.`,
+    `Volatilidade do IFIX: ${pct(sI.vol, 1)} ao ano, contra ${pct(sB.vol, 1)} do Ibovespa. Maior queda semanal acumulada: ${pct(sI.dd, 1)}.`
+  ];
+  $('#iniIns').innerHTML = ins.map(s => `<li>${s}</li>`).join('');
+}
+
+// correlação dos retornos semanais
+function correl(a, b, s, e) {
+  const A = ser(a), B = ser(b); const x = [], y = [];
+  for (let k = s + 1; k <= e; k++) if (A[k] != null && A[k-1] != null && B[k] != null && B[k-1] != null) { x.push(A[k] / A[k-1] - 1); y.push(B[k] / B[k-1] - 1); }
+  const mx = mean(x), my = mean(y); let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < x.length; i++) { sxy += (x[i]-mx)*(y[i]-my); sxx += (x[i]-mx)**2; syy += (y[i]-my)**2; }
+  return sxy / Math.sqrt(sxx * syy);
+}
+
+// retorno por ano civil (grade semanal; o último pregão de cada ano está na grade)
+function anosRet(ids, real) {
+  const out = []; const y0 = yr(T[0]) + 1, y1 = yr(T[T.length - 1]);
+  for (let y = y0; y <= y1; y++) {
+    const a = lastLE(T, Date.UTC(y - 1, 11, 31)), b = y === y1 ? T.length - 1 : lastLE(T, Date.UTC(y, 11, 31));
+    const r = {ano: y, parcial: y === y1 && new Date(T[b]).getUTCMonth() < 11};
+    ids.forEach(id => { const s = serR(id, real); r[id] = (s && s[a] != null && s[b] != null) ? s[b] / s[a] - 1 : null; });
+    out.push(r);
+  }
+  return out;
+}
+
+// ---------- Comparar
+function cmpChips() {
+  $('#cmpIdx').innerHTML = IDX.map(([id, n]) => `<button class="tog ${ST.sel.includes(id) ? 'on' : ''}" data-id="${id}">${ST.sel.includes(id) ? '✓ ' : '+ '}${n}</button>`).join('');
+  $('#cmpIdx').querySelectorAll('button').forEach(b => b.onclick = () => { const id = b.dataset.id; if (ST.sel.includes(id)) delSel(id); else addSel(id); save(); vComparar(); });
+  $('#cmpSel').innerHTML = ST.sel.map(id => `<span class="chip ${ST.off.includes(id) ? 'off' : ''}" data-id="${id}" title="clique para mostrar/esconder"><span class="sw" style="background:${color(id)}"></span>${esc(nome(id))}${id.startsWith('F:') ? ` <span class="tag">${esc(D.f[id.slice(2)].c)}</span>` : ''}<button class="x" title="retirar">×</button></span>`).join('');
+  $('#cmpSel').querySelectorAll('.chip').forEach(c => { c.onclick = ev => { const id = c.dataset.id; if (ev.target.classList.contains('x')) delSel(id); else ST.off = ST.off.includes(id) ? ST.off.filter(x => x !== id) : [...ST.off, id]; save(); vComparar(); }; });
+}
+function vComparar() {
+  ST.sel.forEach(giveSlot);
+  perUI($('#cmpPer'), ST.perC, () => { save(); vComparar(); });
+  cmpChips();
+  $('#cmpLog').checked = ST.log; $('#cmpReal').checked = ST.real;
+  const [s, e] = range(ST.perC, T);
+  const vis = ST.sel.filter(id => !ST.off.includes(id) && ser(id));
+  const real = ST.real;
+  $('#cmpT').textContent = (real ? 'Retorno real acumulado (acima do IPCA)' : 'Retorno acumulado') + ` · ${fd(T[s])} a ${fd(T[e])}`;
+  const series = vis.map(id => { const a = serR(id, real); let s0 = s; while (s0 < e && a[s0] == null) s0++; const b = a[s0]; return {id, name: nome(id), color: color(id), y: a.map((v, k) => (v == null || k < s0) ? null : v / b)}; });
+  lineChart($('#cmpC'), {x: T, i0: s, i1: e, series, log: ST.log, yfmt: g => pct(g - 1, 0, true), tipFmt: g => pct(g - 1, 2, true), endFmt: g => pct(g - 1, 0, true), refs: [{y: 1}], h: 380});
+  // tabela
+  const cdi = stats(ser('cdi'), s, e);
+  const rows = ST.sel.filter(id => ser(id)).map(id => {
+    const st = stats(serR(id, real), s, e); if (!st) return {id, nome: nome(id)};
+    const sn = real ? stats(ser(id), s, e) : st; const c = stats(ser('cdi'), st.s0, e);
+    const sh = (st.vol && c && sn.aa != null && c.aa != null) ? (sn.aa - c.aa) / st.vol : null;
+    return {id, nome: nome(id), desde: T[st.s0], ret: st.ret, aa: st.aa, pcdi: c && c.ret > 0 ? sn.ret / c.ret : null, vol: st.vol, dd: st.dd, sh, b12: st.b12, w12: st.w12};
+  });
+  const sw = id => `<span class="sw" style="display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:${color(id)}"></span>`;
+  table($('#cmpTab'), [
+    {k: 'nome', t: 'Ativo', l: 1, f: (v, r) => sw(r.id) + esc(v) + (r.id.startsWith('F:') ? ` <span class="note">${esc(fundoNome(r.id.slice(2)))}</span>` : '')},
+    {k: 'desde', t: 'Desde', f: (v) => v == null ? '–' : (v > T[s] ? `<b>${fd(v)}</b>` : fd(v))},
+    {k: 'ret', t: real ? 'Retorno real' : 'Retorno', f: v => pct(v, 2, true), cls},
+    {k: 'aa', t: 'Ao ano', f: v => pct(v, 2, true), cls},
+    {k: 'pcdi', t: '% do CDI', f: v => pct(v, 0)},
+    {k: 'vol', t: 'Volatilidade a.a.', f: v => pct(v, 1)},
+    {k: 'dd', t: 'Máx. queda', f: v => pct(v, 1), cls},
+    {k: 'sh', t: 'Sharpe', f: v => num(v, 2)},
+    {k: 'b12', t: 'Melhor 12m', f: v => pct(v, 1, true), cls},
+    {k: 'w12', t: 'Pior 12m', f: v => pct(v, 1, true), cls}
+  ], rows);
+  // drawdown
+  const dds = vis.map(id => { const a = serR(id, real); let pk = null; return {id, name: nome(id), color: color(id), y: a.map((v, k) => { if (k < s || k > e || v == null) return null; if (pk == null || v > pk) pk = v; return v / pk - 1; })}; });
+  lineChart($('#cmpDD'), {x: T, i0: s, i1: e, series: dds, yfmt: v => pct(v, 0), tipFmt: v => pct(v, 2), refs: [{y: 0}], h: 240});
+  // anos
+  const anos = anosRet(ST.sel, real).filter(a => a.ano >= yr(T[s]) + (new Date(T[s]).getUTCMonth() === 11 ? 1 : 0) && a.ano <= yr(T[e]));
+  const heat = v => { if (v == null) return ''; const t = Math.min(1, Math.abs(v) / 0.3); return `background:rgba(${v >= 0 ? css('--hpos') : css('--hneg')},${(0.08 + 0.5 * t).toFixed(2)})`; };
+  let h = '<table class="heat"><thead><tr><th class="l">Ativo</th>' + anos.map(a => `<th>${a.ano}${a.parcial ? '*' : ''}</th>`).join('') + '</tr></thead><tbody>';
+  h += ST.sel.filter(id => ser(id)).map(id => `<tr><td class="l">${sw(id)}${esc(nome(id))}</td>` + anos.map(a => `<td style="${heat(a[id])}">${pct(a[id], 1)}</td>`).join('') + '</tr>').join('');
+  $('#cmpAno').innerHTML = h + '</tbody></table>' + (anos.some(a => a.parcial) ? `<div class="note" style="padding:6px 9px">* ano em curso, até ${fd(T[T.length - 1])}.</div>` : '');
+}
+
+// ---------- Simulador
+function simular(id, t0, t1, ini, ap, cor) {
+  const a = ser(id); const s = lastLE(T, t0), e = lastLE(T, t1); if (s < 0 || a[s] == null) return null;
+  const ip = D.ix.ipca; const fl = [[s, ini]];
+  // aportes no último pregão de cada mês seguinte
+  let m = addM(Date.UTC(yr(T[s]), new Date(T[s]).getUTCMonth(), 1), 1);
+  while (true) { const fim = addM(m, 1) - 1; if (fim > T[e]) break; const k = lastLE(T, fim); if (k > s) fl.push([k, cor ? ap * ip[k] / ip[s] : ap]); m = addM(m, 1); }
+  let cot = 0; const vals = new Array(T.length).fill(null), inv = new Array(T.length).fill(null); let j = 0, tot = 0;
+  for (let k = s; k <= e; k++) { while (j < fl.length && fl[j][0] === k) { cot += fl[j][1] / a[k]; tot += fl[j][1]; j++; } vals[k] = cot * a[k]; inv[k] = tot; }
+  const vf = vals[e];
+  // TIR anual (bisseção)
+  const npv = r => fl.reduce((acc, [k, c]) => acc + c * Math.pow(1 + r, (T[e] - T[k]) / YR), 0) - vf;
+  let lo = -0.99, hi = 2; if (npv(lo) * npv(hi) > 0) return {vals, inv, vf, tot, tir: null, s, e};
+  for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (npv(lo) * npv(mid) <= 0) hi = mid; else lo = mid; }
+  return {vals, inv, vf, tot, tir: (lo + hi) / 2, s, e, n: fl.length};
+}
+function vSimulador() {
+  const sm = ST.sim; const iso = t => new Date(t).toISOString().slice(0, 7);
+  if (!sm.de) sm.de = iso(addM(T[T.length - 1], -120)); if (!sm.ate) sm.ate = iso(T[T.length - 1]);
+  $('#simIni').value = sm.ini; $('#simAp').value = sm.ap; $('#simDe').value = sm.de; $('#simAte').value = sm.ate; $('#simCor').checked = sm.cor;
+  $('#simDe').min = $('#simAte').min = iso(T[0]); $('#simDe').max = $('#simAte').max = iso(T[T.length - 1]);
+  ST.sel.forEach(giveSlot);
+  $('#simSel').innerHTML = '<span class="note" style="margin:0">Ativos:</span> ' + ST.sel.map(id => `<span class="chip" style="cursor:default"><span class="sw" style="background:${color(id)}"></span>${esc(nome(id))}</span>`).join('') + ' <a href="#comparar">alterar</a>';
+  // início = fechamento do mês anterior ao escolhido (aplicação no 1º dia do mês)
+  const t0 = Date.UTC(+sm.de.slice(0, 4), +sm.de.slice(5, 7) - 1, 1) - 1;
+  const t1 = Math.min(T[T.length - 1], Date.UTC(+sm.ate.slice(0, 4), +sm.ate.slice(5, 7), 1) - 1);
+  if (t1 <= t0) { $('#simK').innerHTML = ''; $('#simTab').innerHTML = '<div class="msg">O fim precisa ser depois do início.</div>'; $('#simC').innerHTML = ''; return; }
+  const res = ST.sel.map(id => ({id, r: simular(id, Math.max(t0, T[0]), t1, +sm.ini || 0, +sm.ap || 0, sm.cor)}));
+  const ok = res.filter(x => x.r);
+  if (!ok.length) { $('#simTab').innerHTML = '<div class="msg">Nenhum ativo com dados no início escolhido.</div>'; return; }
+  const r0 = ok[0].r;
+  const best = ok.reduce((a, b) => b.r.vf > a.r.vf ? b : a);
+  $('#simK').innerHTML = kpi('Total aportado', brl(r0.tot), `${r0.n} aportes de ${fd(T[r0.s])} a ${fd(T[r0.e])}`) + kpi('Maior patrimônio final', brl(best.r.vf), esc(nome(best.id))) +
+    (ok.find(x => x.id === 'ifix') ? kpi('IFIX', brl(ok.find(x => x.id === 'ifix').r.vf), `TIR ${pct(ok.find(x => x.id === 'ifix').r.tir, 2)} ao ano`) : '');
+  const series = ok.map(x => ({id: x.id, name: nome(x.id), color: color(x.id), y: x.r.vals}));
+  series.push({id: 'inv', name: 'Total aportado', color: css('--ink2'), dash: '5 4', w: 1.5, y: r0.inv});
+  lineChart($('#simC'), {x: T, i0: r0.s, i1: r0.e, series, yfmt: v => 'R$ ' + mk[0].format(v / 1000) + ' mil', tipFmt: brl, endFmt: v => 'R$ ' + mk[0].format(v / 1000) + 'k', h: 360});
+  table($('#simTab'), [
+    {k: 'n', t: 'Ativo', l: 1, f: (v, r) => `<span class="sw" style="display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px;background:${color(r.id)}"></span>${esc(v)}`},
+    {k: 'tot', t: 'Total aportado', f: brl}, {k: 'vf', t: 'Patrimônio final', f: brl}, {k: 'g', t: 'Ganho', f: brl, cls},
+    {k: 'mult', t: 'Final ÷ aportado', f: v => v == null ? '–' : num(v, 2) + '×'}, {k: 'tir', t: 'TIR ao ano', f: v => pct(v, 2), cls},
+    {k: 'obs', t: '', l: 1}
+  ], res.map(x => x.r ? {id: x.id, n: nome(x.id), tot: x.r.tot, vf: x.r.vf, g: x.r.vf - x.r.tot, mult: x.r.vf / x.r.tot, tir: x.r.tir, obs: ''} : {id: x.id, n: nome(x.id), obs: `<span class="note">sem dados no início (começa em ${fd(T[stats(ser(x.id), 0, T.length - 1)?.s0 ?? 0])})</span>`}).sort((a, b) => (b.vf ?? -1) - (a.vf ?? -1)));
+}
+
+// ---------- Fundos x índices
+const CATS = ['FII', 'FI-Infra', 'Fiagro', 'FIP-IE'];
+function vFundos() {
+  perUI($('#fuPer'), ST.perF, () => { save(); vFundos(); });
+  const bSel = $('#fuB'); if (!bSel.options.length) { bSel.innerHTML = IDX.map(([id, n]) => `<option value="${id}">${n}</option>`).join(''); }
+  bSel.value = ST.fuB;
+  $('#fuCat').innerHTML = CATS.map(c => `<button class="tog ${ST.fuCat.includes(c) ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
+  $('#fuCat').querySelectorAll('button').forEach(b => b.onclick = () => { const c = b.dataset.c; ST.fuCat = ST.fuCat.includes(c) ? ST.fuCat.filter(x => x !== c) : [...ST.fuCat, c]; save(); vFundos(); });
+  const setores = [...new Set(Object.values(D.f).map(f => f.s))].sort((a, b) => a.localeCompare(b));
+  const ss = $('#fuSet'); if (ss.options.length !== setores.length + 1) ss.innerHTML = '<option value="">Todos</option>' + setores.map(s => `<option>${esc(s)}</option>`).join('');
+  ss.value = ST.fuSet; $('#fuFull').checked = ST.fuFull;
+  const [s, e] = range(ST.perF, T); const B = ser(ST.fuB); const q = ($('#fuQ').value || '').trim().toUpperCase();
+  const all = [];
+  for (const t in D.f) {
+    const f = D.f[t];
+    if (ST.fuCat.length && !ST.fuCat.includes(f.c)) continue;
+    if (ST.fuSet && f.s !== ST.fuSet) continue;
+    if (q && !t.includes(q) && !f.n.toUpperCase().includes(q)) continue;
+    if (f.i + f.v.length - 1 < e) continue;
+    if (ST.fuFull && f.i > s) continue;
+    const st = stats(ser('F:' + t), s, e); if (!st) continue;
+    if (!ST.fuFull && st.yrs < 0.999 && st.s0 > s) continue;   // sem o período inteiro: exige ao menos 1 ano
+    const bs = stats(B, st.s0, e); if (!bs) continue;
+    all.push({t, n: f.n, c: f.c, s: f.s, np: f.np, desde: T[st.s0], ret: st.ret, aa: st.aa, bret: bs.ret, baa: bs.aa, dif: st.ret - bs.ret, difaa: (st.aa != null && bs.aa != null) ? st.aa - bs.aa : null, vol: st.vol, dd: st.dd, bateu: st.ret > bs.ret});
+  }
+  const bst = stats(B, s, e);
+  const bat = all.filter(r => r.bateu).length;
+  const useAA = bst && bst.aa != null;
+  $('#fuK').innerHTML = kpi('Fundos analisados', String(all.length), `${fd(T[s])} a ${fd(T[e])}`) +
+    kpi(`Ganharam do ${esc(nome(ST.fuB))}`, all.length ? pct(bat / all.length, 0) : '–', `${bat} de ${all.length} fundos`) +
+    kpi('Mediana dos fundos', useAA ? pct(median(all.map(r => r.aa)), 2, true) + ' a.a.' : pct(median(all.map(r => r.ret)), 2, true), useAA ? `retorno total ${pct(median(all.map(r => r.ret)), 1, true)}` : 'retorno no período') +
+    kpi(`${esc(nome(ST.fuB))} no período`, useAA ? pct(bst.aa, 2, true) + ' a.a.' : pct(bst.ret, 2, true), useAA ? `retorno total ${pct(bst.ret, 1, true)}` : '');
+  // dispersão
+  const cY = css('--s1'), cN = css('--s2');
+  $('#fuLeg').innerHTML = `<span><i style="background:${cY};border-radius:50%;width:10px"></i>ganhou do ${esc(nome(ST.fuB))}</span><span><i style="background:${cN};border-radius:50%;width:10px"></i>perdeu</span><span>◆ ${esc(nome(ST.fuB))}</span>`;
+  const yk = useAA ? 'aa' : 'ret';
+  scatter($('#fuSc'), {pts: all.filter(r => r.vol != null && r[yk] != null).map(r => ({x: r.vol, y: r[yk], c: r.bateu ? cY : cN, t: r.t, tip: `<div class="d">${r.t} <span class="tag">${esc(r.c)}</span></div><div>${esc(r.n)}</div><div class="note" style="margin:2px 0">${esc(r.s)}</div><div class="r"><span>Retorno${useAA ? ' a.a.' : ''}</span><b>${pct(r[yk], 2, true)}</b></div><div class="r"><span>Volatilidade a.a.</span><b>${pct(r.vol, 1)}</b></div><div class="r"><span>vs ${esc(nome(ST.fuB))}</span><b>${useAA ? ppf(r.difaa) + ' a.a.' : ppf(r.dif)}</b></div>${r.desde > T[s] ? `<div class="note">desde ${fd(r.desde)}</div>` : ''}`})),
+    ref: bst ? {x: bst.vol || 0, y: useAA ? bst.aa : bst.ret, label: nome(ST.fuB)} : null, xfmt: v => pct(v, 0), yfmt: v => pct(v, 0), xlab: 'Volatilidade ao ano', ylab: useAA ? 'Retorno ao ano' : 'Retorno no período', click: p => toCompare(p.t)});
+  // por categoria / setor
+  const grp = key => { const m = {}; all.forEach(r => { (m[r[key]] = m[r[key]] || []).push(r); }); return Object.entries(m).map(([k, a]) => ({k, n: a.length, bat: a.filter(r => r.bateu).length / a.length, med: median(a.map(r => useAA ? r.aa : r.ret))})).sort((a, b) => b.n - a.n); };
+  const gcols = [{k: 'k', t: '', l: 1}, {k: 'n', t: 'Fundos'}, {k: 'bat', t: `Ganharam`, f: v => pct(v, 0)}, {k: 'med', t: useAA ? 'Mediana a.a.' : 'Mediana', f: v => pct(v, 1, true), cls}];
+  table($('#fuCatT'), gcols, grp('c')); table($('#fuSetT'), gcols, grp('s'));
+  // tabela
+  table($('#fuTab'), [
+    {k: 't', t: 'Ticker', l: 1, f: (v, r) => `<b>${v}</b>`}, {k: 'n', t: 'Fundo', l: 1, f: v => `<span title="${esc(v)}">${esc(v)}</span>`, cls: () => 'nm'}, {k: 'c', t: 'Categoria', l: 1}, {k: 's', t: 'Setor', l: 1},
+    {k: 'desde', t: 'Desde', f: v => v > T[s] ? `<b>${fd(v)}</b>` : fd(v)},
+    {k: 'ret', t: 'Retorno', f: v => pct(v, 1, true), cls}, {k: 'aa', t: 'Ao ano', f: v => pct(v, 2, true), cls},
+    {k: 'baa', t: `${esc(nome(ST.fuB))} a.a.`, f: (v, r) => v != null ? pct(v, 2, true) : pct(r.bret, 1, true)},
+    {k: 'difaa', t: 'Diferença a.a.', f: v => ppf(v), cls}, {k: 'dif', t: 'Diferença no período', f: v => ppf(v, 1), cls},
+    {k: 'vol', t: 'Volatilidade', f: v => pct(v, 1)}, {k: 'dd', t: 'Máx. queda', f: v => pct(v, 1), cls}
+  ], all, {sort: ST.fuSort, onSort: so => { ST.fuSort = so; save(); vFundos(); }, onRow: r => toCompare(r.t)});
+}
+function toCompare(t) { if (addSel('F:' + t)) { save(); location.hash = 'comparar'; } }
+
+// ---------- Quedas
+function compraNaQueda() {
+  const v = VD, t = TD, L = v.length; const B = [['all', 'Qualquer dia', -1, 1], ['p0', 'No topo ou até 2% abaixo', -0.02, 1], ['p2', '2% a 5% abaixo', -0.05, -0.02], ['p5', '5% a 10% abaixo', -0.10, -0.05], ['p10', '10% ou mais abaixo', -1, -0.10], ['p15', '15% ou mais abaixo', -1, -0.15], ['p20', '20% ou mais abaixo', -1, -0.20]];
+  const acc = B.map(b => ({k: b[0], t: b[1], lo: b[2], hi: b[3], n: 0, r: {6: [], 12: [], 24: [], 36: []}}));
+  let pk = v[0]; const dd = new Array(L);
+  for (let i = 0; i < L; i++) { if (v[i] > pk) pk = v[i]; dd[i] = v[i] / pk - 1; }
+  for (let i = 0; i < L; i++) {
+    const inB = acc.filter(b => b.k === 'all' || (dd[i] > b.lo - 1e-12 && dd[i] <= b.hi + 1e-12 && (b.hi === 1 ? dd[i] > b.lo : true)));
+    inB.forEach(b => { b.n++; [6, 12, 24, 36].forEach(m => { const a = addM(t[i], m); if (a <= t[L - 1]) b.r[m].push(v[lastLE(t, a)] / v[i] - 1); }); });
+  }
+  const hoje = dd[L - 1];
+  return acc.map(b => ({k: b.k, t: b.t, n: b.n, m6: mean(b.r[6]), m12: mean(b.r[12]), p12: b.r[12].length ? b.r[12].filter(x => x > 0).length / b.r[12].length : null, min12: b.r[12].length ? Math.min(...b.r[12]) : null, m24: mean(b.r[24]), m36: mean(b.r[36]), hoje: b.k !== 'all' && hoje > b.lo && hoje <= b.hi}));
+}
+let BUYC = null;
+function vQuedas() {
+  segUI($('#qTh'), [[0.05, '5%'], [0.1, '10%'], [0.15, '15%'], [0.2, '20%']], ST.th, k => { ST.th = +k; save(); vQuedas(); });
+  const ev = quedas(ST.th); const L = VD.length;
+  let pk = 0; for (let i = 1; i < L; i++) if (VD[i] >= VD[pk]) pk = i; const ddH = VD[L - 1] / VD[pk] - 1;
+  const fech = ev.filter(e => e.rec != null);
+  const f12 = ev.filter(e => e.fwd[12] != null);
+  $('#qK').innerHTML = kpi(`Quedas de ${pct(ST.th, 0)} ou mais`, String(ev.length), `desde 30/12/2010${ev.some(e => e.emAndamento) ? ' · 1 em andamento' : ''}`) +
+    kpi('Queda média', pct(mean(ev.map(e => e.queda)), 2), `mediana ${pct(median(ev.map(e => e.queda)), 2)} · pior ${pct(Math.min(...ev.map(e => e.queda)), 2)}`, 'neg') +
+    kpi('Do pico ao fundo', num(mean(ev.map(e => e.pq)), 0) + ' pregões', `mediana ${num(median(ev.map(e => e.pq)), 0)} pregões`) +
+    kpi('Do fundo até voltar ao pico', fech.length ? num(mean(fech.map(e => e.pr)), 0) + ' pregões' : '–', fech.length ? `mediana ${num(median(fech.map(e => e.pr)), 0)} · ${fech.length} recuperadas` : 'nenhuma recuperada') +
+    kpi('12 meses depois do fundo', pct(mean(f12.map(e => e.fwd[12])), 1, true), `média de ${f12.length} quedas encerradas`, 'pos') +
+    kpi('IFIX hoje', pct(ddH, 2) + ' do topo', `topo ${fd(TD[pk])} · ${num(VD[L - 1], 0)} pontos`, cls(ddH));
+  // gráfico diário com faixas
+  const bands = []; ev.forEach(e => { bands.push({a: e.pk, b: e.tr, fill: css('--band-down')}); bands.push({a: e.tr, b: e.rec != null ? e.rec : L - 1, fill: css('--band-rec')}); });
+  lineChart($('#qC'), {x: TD, series: [{id: 'ifix', name: 'IFIX', color: css('--s1'), y: VD}], log: true, yfmt: v => num(v, 0), tipFmt: v => num(v, 2) + ' pts', end: false, h: 380, bands,
+    marks: ev.map(e => ({i: e.tr, y: VD[e.tr], label: pct(e.queda, 2)})),
+    tip: i => { const e = ev.find(x => i >= x.pk && i <= (x.rec ?? L - 1)); let pk2 = 0; for (let k = 0; k <= i; k++) if (VD[k] >= VD[pk2]) pk2 = k; return `<div class="d">${fd(TD[i])}</div><div class="r"><span>IFIX</span><b>${num(VD[i], 2)}</b></div><div class="r"><span>Distância do topo</span><b>${pct(VD[i] / VD[pk2] - 1, 2)}</b></div>` + (e ? `<div class="note" style="margin-top:4px">${e.nome ? esc(e.nome) + '<br>' : ''}${i <= e.tr ? 'em queda' : 'recuperando'} · queda total ${pct(e.queda, 2)}</div>` : ''); }});
+  // caminhos sobrepostos (até 8 quedas: as mais profundas, em ordem cronológica)
+  let ov = ev.slice(); if (ov.length > 8) ov = ov.slice().sort((a, b) => a.queda - b.queda).slice(0, 8).sort((a, b) => a.pk - b.pk);
+  const maxLen = Math.min(1100, Math.max(...ov.map(e => (e.rec ?? L - 1) - e.pk)));
+  const xs = Array.from({length: maxLen + 1}, (_, k) => k);
+  const oser = ov.map((e, k) => { const fim = e.rec ?? L - 1; return {name: yr(TD[e.pk]) + (e.nome ? '' : ''), color: css('--s' + (k + 1)), w: e.emAndamento || e.rec == null ? 2.6 : 1.8, y: xs.map(d => e.pk + d <= fim ? VD[e.pk + d] / VD[e.pk] - 1 : null), e}; });
+  $('#qOvLeg').innerHTML = oser.map(s => `<span class="chip" style="cursor:default"><span class="sw" style="background:${s.color}"></span>${fmy(TD[s.e.pk])} · ${pct(s.e.queda, 1)}${s.e.nome ? ' · ' + esc(s.e.nome) : ''}</span>`).join('') + (ev.length > 8 ? '<span class="note">só as 8 maiores</span>' : '');
+  lineChart($('#qOv'), {x: xs, xnum: true, xfmt: v => num(v, 0), series: oser.map(s => ({name: fmy(TD[s.e.pk]), color: s.color, w: s.w, y: s.y})), yfmt: v => pct(v, 0), tipFmt: v => pct(v, 2), end: false, refs: [{y: 0}], h: 360,
+    tip: i => `<div class="d">${i} pregões depois do pico</div>` + oser.map(s => ({s, v: s.y[i]})).filter(r => r.v != null).sort((a, b) => b.v - a.v).map(r => `<div class="r"><span><i style="background:${r.s.color}"></i>${fmy(TD[r.s.e.pk])}</span><b>${pct(r.v, 2)}</b></div>`).join('')});
+  // tabela
+  const tg = (t, c) => `<span class="tag ${c}">${t}</span>`;
+  table($('#qTab'), [
+    {k: 'i', t: '#'}, {k: 'nome', t: 'Evento', l: 1, f: v => v ? esc(v) : '<span class="note">–</span>'},
+    {k: 'pk', t: 'Pico', f: (v, r) => fd(TD[v]) + `<br><span class="note">${num(VD[v], 0)} pts</span>`},
+    {k: 'tr', t: 'Fundo', f: (v, r) => fd(TD[v]) + `<br><span class="note">${num(VD[v], 0)} pts${r.emAndamento ? ' · até agora' : ''}</span>`},
+    {k: 'queda', t: 'Queda', f: v => `<b>${pct(v, 2)}</b>`, cls: () => 'neg'},
+    {k: 'pq', t: 'Duração da queda', f: (v, r) => `${v} pregões<br><span class="note">${num(r.dq / 30.44, 1)} meses</span>`},
+    {k: 'formaQ', t: 'Caminho da queda', f: (v, r) => tg(v, r.rep === 0 ? 'red' : '') + `<br><span class="note">${r.rep} repique(s) ≥ 3% · maior ${pct(r.maxRep, 1, true)}</span>`},
+    {k: 'pr', t: 'Recuperação', f: (v, r) => r.rec != null ? `${fd(TD[r.rec])}<br><span class="note">${v} pregões · ${num(r.dr / 30.44, 1)} meses</span>` : '<span class="note">ainda abaixo do pico</span>'},
+    {k: 'formaR', t: 'Caminho da recuperação', f: (v, r) => tg(v, r.rec != null && r.rec3 === 0 ? 'blue' : '') + `<br><span class="note">${r.rec3} recaída(s) ≥ 3% · maior ${pct(-r.maxRec, 1)}</span>`},
+    {k: 'half', t: 'Recuperou metade', f: (v, r) => v != null ? `${v - r.tr} pregões` : '–'},
+    {k: 'sel', t: 'Selic pico → fundo', f: (v, r) => `${num(r.selP, 2)}% → ${num(r.selF, 2)}%`},
+    ...[3, 6, 12, 24, 36].map(m => ({k: 'f' + m, t: `+${m}m`, v: r => r.fwd[m], f: v => pct(v, 1, true), cls}))
+  ], ev.map((e, i) => Object.assign({i: i + 1}, e)));
+  // lições
+  const ins = [];
+  if (ev.length) {
+    const retas = ev.filter(e => e.rep === 0);
+    ins.push(`<b>Linha reta?</b> ${retas.length} de ${ev.length} quedas não tiveram nenhum repique de 3% até o fundo${retas.length ? ` (${retas.map(e => fmy(TD[e.pk])).join(', ')})` : ''}. Nas outras, houve em média ${num(mean(ev.filter(e => e.rep > 0).map(e => e.rep)), 1)} repiques; o maior chegou a ${pct(Math.max(...ev.map(e => e.maxRep)), 1, true)} — repique no meio da queda não garantiu que o fundo já tinha passado.`);
+    if (fech.length) {
+      const semRec = fech.filter(e => e.rec3 === 0);
+      ins.push(`<b>Recuperação:</b> ${semRec.length} de ${fech.length} recuperações foram sem recaída de 3%; ${fech.filter(e => e.maxRec >= 0.05).length} tiveram recaída de 5% ou mais antes de voltar ao pico. A volta levou de ${num(Math.min(...fech.map(e => e.dr)) / 30.44, 1)} a ${num(Math.max(...fech.map(e => e.dr)) / 30.44, 1)} meses.`);
+      const rapidas = fech.filter(e => e.dr <= e.dq);
+      ins.push(`Em ${rapidas.length} de ${fech.length} casos a recuperação foi mais rápida que a queda. Em média, recuperar metade da perda levou ${num(mean(fech.filter(e => e.half).map(e => e.half - e.tr)), 0)} pregões — a primeira metade costuma vir bem mais rápido que a segunda.`);
+    }
+    const deep = ev.slice().sort((a, b) => a.queda - b.queda)[0];
+    ins.push(`<b>Profundidade x tempo:</b> a maior queda (${pct(deep.queda, 2)}, ${fmy(TD[deep.pk])}) ${deep.rec != null ? `levou ${num(deep.dr / 365.25, 1)} anos para voltar ao pico` : 'ainda não voltou ao pico'}. Quedas mais rasas costumam se resolver em meses.`);
+    if (f12.length) ins.push(`<b>Depois do fundo:</b> em ${f12.filter(e => e.fwd[12] > 0).length} de ${f12.length} quedas encerradas o IFIX estava acima do fundo 12 meses depois (média ${pct(mean(f12.map(e => e.fwd[12])), 1, true)}). Mas ninguém sabe na hora qual é o fundo: veja abaixo o retorno de quem comprou em qualquer dia com o índice abaixo do topo.`);
+    const sel = ev.filter(e => e.selF > e.selP).length;
+    ins.push(`<b>Juros:</b> em ${sel} de ${ev.length} quedas a Selic subiu entre o pico e o fundo. FIIs competem com a renda fixa: alta de juros pesa nas cotas.`);
+  }
+  $('#qIns').innerHTML = ins.map(s => `<li>${s}</li>`).join('');
+  if (!BUYC) BUYC = compraNaQueda();
+  table($('#qBuy'), [
+    {k: 't', t: 'IFIX no dia da compra', l: 1, f: (v, r) => esc(v) + (r.hoje ? ' <span class="tag blue">hoje</span>' : '')}, {k: 'n', t: 'Pregões', f: v => num(v, 0)},
+    {k: 'm6', t: 'Média 6 meses', f: v => pct(v, 1, true), cls}, {k: 'm12', t: 'Média 12 meses', f: v => pct(v, 1, true), cls}, {k: 'p12', t: 'Positivo em 12m', f: v => pct(v, 0)}, {k: 'min12', t: 'Pior 12 meses', f: v => pct(v, 1, true), cls},
+    {k: 'm24', t: 'Média 24 meses', f: v => pct(v, 1, true), cls}, {k: 'm36', t: 'Média 36 meses', f: v => pct(v, 1, true), cls}
+  ], BUYC, {hl: r => r.hoje});
+}
+
+// ---------- Janelas móveis
+function idFromInput(v) {
+  v = (v || '').trim(); if (!v) return null; const up = v.toUpperCase().split(/[\s·]+/)[0];
+  if (up === 'IFIX') return 'ifix'; if (D.f[up]) return 'F:' + up;
+  const k = Object.keys(D.f).find(t => D.f[t].n.toUpperCase().includes(v.toUpperCase())); return k ? 'F:' + k : null;
+}
+function rolling(a, b, n) {
+  const A = ser(a), B = ser(b); const ra = new Array(T.length).fill(null), rb = new Array(T.length).fill(null);
+  let win = 0, tot = 0, neg = 0; const da = [], db = [], dif = [];
+  for (let k = 0; k < T.length; k++) {
+    const t0 = addM(T[k], -n); if (t0 < T[0]) continue; const j = lastLE(T, t0);
+    if (A[j] == null || A[k] == null || B[j] == null || B[k] == null) continue;
+    const y = (T[k] - T[j]) / YR; const x = A[k] / A[j] - 1, z = B[k] / B[j] - 1;
+    ra[k] = n >= 12 ? Math.pow(1 + x, 1 / y) - 1 : x; rb[k] = n >= 12 ? Math.pow(1 + z, 1 / y) - 1 : z;
+    tot++; if (x > z) win++; if (x < 0) neg++; da.push(ra[k]); db.push(rb[k]); dif.push(ra[k] - rb[k]);
+  }
+  return {ra, rb, n: tot, win: tot ? win / tot : null, neg: tot ? neg / tot : null, ma: mean(da), mb: mean(db), md: mean(dif), mina: da.length ? Math.min(...da) : null, maxa: da.length ? Math.max(...da) : null, minb: db.length ? Math.min(...db) : null};
+}
+function vJanelas() {
+  const bs = $('#jmB'); if (!bs.options.length) bs.innerHTML = IDX.map(([id, n]) => `<option value="${id}">${n}</option>`).join('');
+  bs.value = ST.jmB; if (document.activeElement !== $('#jmA')) $('#jmA').value = ST.jmA;
+  segUI($('#jmN'), [[12, '12 meses'], [24, '2 anos'], [36, '3 anos'], [60, '5 anos'], [120, '10 anos']], ST.jmN, k => { ST.jmN = +k; save(); vJanelas(); });
+  const a = idFromInput(ST.jmA) || 'ifix', b = ST.jmB;
+  if (a === b) { $('#jmK').innerHTML = ''; return; }
+  const R = rolling(a, b, ST.jmN);
+  const na = nome(a), nb = nome(b), lab = ST.jmN >= 12 ? ' ao ano' : '';
+  if (!R.n) { $('#jmK').innerHTML = kpi('Sem janelas', '–', 'o histórico é menor que a janela escolhida'); $('#jmC').innerHTML = ''; $('#jmTab').innerHTML = ''; return; }
+  $('#jmK').innerHTML = kpi(`Janelas em que ${esc(na)} ganhou`, pct(R.win, 0), `${R.n} janelas de ${ST.jmN} meses (semanais)`) +
+    kpi('Diferença média', ppf(R.md) + lab, `${esc(na)} ${pct(R.ma, 2)} x ${esc(nb)} ${pct(R.mb, 2)}`, cls(R.md)) +
+    kpi(`Pior janela de ${esc(na)}`, pct(R.mina, 2, true) + lab, `melhor ${pct(R.maxa, 2, true)}`, cls(R.mina)) +
+    kpi('Janelas com retorno negativo', pct(R.neg, 0), `pior de ${esc(nb)}: ${pct(R.minb, 2, true)}`);
+  $('#jmT').textContent = `Retorno${lab} em cada janela de ${ST.jmN} meses (data = fim da janela)`;
+  const ca = css('--s1'), cb = css('--s2');
+  $('#jmLeg').innerHTML = `<span class="chip" style="cursor:default"><span class="sw" style="background:${ca}"></span>${esc(na)}</span><span class="chip" style="cursor:default"><span class="sw" style="background:${cb}"></span>${esc(nb)}</span>`;
+  let i0 = R.ra.findIndex(v => v != null); if (i0 < 0) i0 = 0;
+  lineChart($('#jmC'), {x: T, i0, series: [{name: na, color: ca, y: R.ra}, {name: nb, color: cb, y: R.rb}], yfmt: v => pct(v, 0), tipFmt: v => pct(v, 2), endFmt: v => pct(v, 1), refs: [{y: 0}], h: 340});
+  const rows = [12, 24, 36, 60, 120].map(n => { const r = rolling(a, b, n); return {n: n + ' meses', N: r.n, win: r.win, ma: r.ma, mb: r.mb, md: r.md, mina: r.mina, maxa: r.maxa, neg: r.neg, cur: n === ST.jmN}; });
+  table($('#jmTab'), [{k: 'n', t: 'Janela', l: 1}, {k: 'N', t: 'Nº de janelas', f: v => num(v, 0)}, {k: 'win', t: `${esc(na)} ganhou`, f: v => pct(v, 0)}, {k: 'ma', t: `${esc(na)} médio a.a.`, f: v => pct(v, 2, true), cls}, {k: 'mb', t: `${esc(nb)} médio a.a.`, f: v => pct(v, 2, true), cls},
+    {k: 'md', t: 'Diferença média', f: v => ppf(v), cls}, {k: 'mina', t: `Pior ${esc(na)} a.a.`, f: v => pct(v, 2, true), cls}, {k: 'maxa', t: `Melhor ${esc(na)} a.a.`, f: v => pct(v, 2, true), cls}, {k: 'neg', t: 'Negativas', f: v => pct(v, 0)}], rows, {hl: r => r.cur});
+}
+
+// ---------- Mapa mensal (IFIX diário)
+function vMensal() {
+  const me = {}; TD.forEach((t, i) => { const d = new Date(t); me[d.getUTCFullYear() * 12 + d.getUTCMonth()] = i; });
+  const keys = Object.keys(me).map(Number).sort((a, b) => a - b);
+  const ret = {}; for (let k = 1; k < keys.length; k++) ret[keys[k]] = VD[me[keys[k]]] / VD[me[keys[k - 1]]] - 1;
+  const y0 = yr(TD[0]) + 1, y1 = yr(TD[TD.length - 1]);
+  const cdiA = anosRet(['cdi']); const cdiY = Object.fromEntries(cdiA.map(a => [a.ano, a.cdi]));
+  const heat = (v, cap) => { if (v == null) return ''; const t = Math.min(1, Math.abs(v) / cap); return `background:rgba(${v >= 0 ? css('--hpos') : css('--hneg')},${(0.06 + 0.6 * t).toFixed(2)})`; };
+  let h = '<table class="heat"><thead><tr><th class="l"></th>' + MES.map(m => `<th>${m}</th>`).join('') + '<th>No ano</th><th>CDI</th><th>IFIX − CDI</th></tr></thead><tbody>';
+  const porMes = Array.from({length: 12}, () => []);
+  for (let y = y1; y >= y0; y--) {
+    h += `<tr><td class="l"><b>${y}</b></td>`;
+    for (let m = 0; m < 12; m++) { const v = ret[y * 12 + m]; if (v != null) porMes[m].push(v); h += `<td style="${heat(v, 0.05)}">${v == null ? '' : pct(v, 1)}</td>`; }
+    const a = me[(y - 1) * 12 + 11], b = me[y * 12 + 11] ?? TD.length - 1; const ya = VD[b] / VD[a] - 1; const parc = me[y * 12 + 11] == null;
+    h += `<td style="${heat(ya, 0.25)}"><b>${pct(ya, 1)}${parc ? '*' : ''}</b></td><td>${pct(cdiY[y], 1)}</td><td class="${cls(ya - cdiY[y])}">${ppf(ya - cdiY[y], 1)}</td></tr>`;
+  }
+  h += '<tr><td class="l"><b>Média</b></td>' + porMes.map(a => { const m = mean(a); return `<td style="${heat(m, 0.05)}"><b>${pct(m, 2)}</b></td>`; }).join('') + '<td colspan="3"></td></tr>';
+  h += '<tr><td class="l"><b>Meses positivos</b></td>' + porMes.map(a => `<td>${pct(a.filter(x => x > 0).length / a.length, 0)}</td>`).join('') + '<td colspan="3"></td></tr>';
+  $('#mHeat').innerHTML = h + '</tbody></table>';
+  const best = keys.slice(1).reduce((a, k) => ret[k] > ret[a] ? k : a, keys[1]), worst = keys.slice(1).reduce((a, k) => ret[k] < ret[a] ? k : a, keys[1]);
+  const all = keys.slice(1).map(k => ret[k]);
+  $('#mNote').innerHTML = `* ano em curso, até ${fd(TD[TD.length - 1])}. Melhor mês: ${MESL[best % 12].toLowerCase()}/${Math.floor(best / 12)} (${pct(ret[best], 2, true)}); pior: ${MESL[worst % 12].toLowerCase()}/${Math.floor(worst / 12)} (${pct(ret[worst], 2)}). Meses positivos: ${pct(all.filter(x => x > 0).length / all.length, 0)} de ${all.length}. CDI do ano pela grade semanal.`;
+}
+
+function vMetodo() {
+  $('#metaN').innerHTML = `Base gerada em ${esc(D.gerado.split(' ')[0].split('-').reverse().join('/'))}. IFIX diário até ${fd(TD[TD.length - 1])}; índices e fundos (grade semanal) até ${fd(T[T.length - 1])}; IPCA divulgado até ${esc(D.ipcaAte.split('-').reverse().join('/'))}. ${Object.keys(D.f).length} fundos com histórico: ` + CATS.map(c => `${Object.values(D.f).filter(f => f.c === c).length} ${c}`).join(', ') + '.';
+}
+
+// ---------- início
+(async function () {
+  try {
+    const r = await fetch('dados.json', {cache: 'no-cache'}); D = await r.json();
+  } catch (e) { $('main').innerHTML = '<div class="msg">Não foi possível carregar os dados. Tente recarregar a página.</div>'; return; }
+  T = D.d.map(ms); TD = D.dd.d.map(ms); VD = D.dd.v;
+  $('#upd').textContent = `Dados até ${fd(TD[TD.length - 1])}`;
+  $('#fList').innerHTML = '<option value="IFIX">IFIX</option>' + Object.keys(D.f).sort().map(t => `<option value="${t} · ${esc(D.f[t].n)} (${esc(D.f[t].c)})"></option>`).join('');
+  ST.sel = ST.sel.filter(id => ser(id)); ST.sel.forEach(giveSlot);
+  // eventos dos controles fixos
+  $('#cmpLog').onchange = e => { ST.log = e.target.checked; save(); vComparar(); };
+  $('#cmpReal').onchange = e => { ST.real = e.target.checked; save(); vComparar(); };
+  const addF = () => { const id = idFromInput($('#fIn').value); if (!id) { alert('Fundo não encontrado. Digite o ticker (ex.: HGLG11).'); return; } if (addSel(id)) { $('#fIn').value = ''; save(); vComparar(); } };
+  $('#fAdd').onclick = addF; $('#fIn').onkeydown = e => { if (e.key === 'Enter') addF(); }; $('#fIn').onchange = () => { if (/·/.test($('#fIn').value)) addF(); };
+  $('#ipcaXb').onclick = () => { const x = parseFloat(String($('#ipcaX').value).replace(',', '.')); if (!(x >= 0 && x <= 30)) return; if (addSel('ipca+' + x)) { save(); vComparar(); } };
+  ['simIni', 'simAp', 'simDe', 'simAte'].forEach(k => $('#' + k).onchange = e => { ST.sim[{simIni: 'ini', simAp: 'ap', simDe: 'de', simAte: 'ate'}[k]] = e.target.value; save(); vSimulador(); });
+  $('#simCor').onchange = e => { ST.sim.cor = e.target.checked; save(); vSimulador(); };
+  $('#fuB').onchange = e => { ST.fuB = e.target.value; save(); vFundos(); };
+  $('#fuSet').onchange = e => { ST.fuSet = e.target.value; save(); vFundos(); };
+  $('#fuFull').onchange = e => { ST.fuFull = e.target.checked; save(); vFundos(); };
+  let qt; $('#fuQ').oninput = () => { clearTimeout(qt); qt = setTimeout(vFundos, 250); };
+  $('#jmB').onchange = e => { ST.jmB = e.target.value; save(); vJanelas(); };
+  $('#jmA').onchange = e => { if (idFromInput(e.target.value)) { ST.jmA = e.target.value.split(/[\s·]+/)[0].toUpperCase(); save(); vJanelas(); } };
+  go();
+})();
+</script>
+</body>
+</html>
